@@ -53,6 +53,24 @@ export default function Dashboard() {
             </div>
           </Link>
 
+          {/* Card Menu 2: Keuangan & Analitik */}
+          <Link href="/keuangan" className="block group">
+            <div className="bg-white rounded-xl border border-gray-200 p-6 h-full transition-all duration-300 hover:shadow-lg hover:border-emerald-500 hover:-translate-y-1">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                  <span className="text-2xl text-emerald-500 font-extrabold flex items-center justify-center">Rp</span>
+                </div>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-gray-300 group-hover:text-emerald-500 group-hover:bg-emerald-50 transition-all">
+                  <RightOutlined />
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Keuangan & Analitik</h3>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                Kelola arus kas kebun, pantau laba-rugi bersih, HPP, BEP, serta prediksi arus kas bulan depan secara otomatis.
+              </p>
+            </div>
+          </Link>
+
           {/* Ruang untuk menu-menu lain di masa depan */}
         </div>
       </main>

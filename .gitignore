@@ -22,23 +22,53 @@
 
 # production
 /build
+/dist
 
 # misc
 .DS_Store
+.DS_Store?
+._*
+Thumds.db
+desktop.ini
 *.pem
+*.key
+*.crt
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (STRICT - Don't commit real secrets)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# Selalu amankan file cadangan env jika ada
+.env*.local
+
+# Masukkan ke daftar pengecualian jika ingin men-share contoh struktur env
+!.env.example
 
 # vercel
 .vercel
 
+# IDEs and Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# gemini
+gemini.md
+.gemini/

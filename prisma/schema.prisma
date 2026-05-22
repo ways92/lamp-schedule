@@ -33,3 +33,95 @@ model Schedule {
   author    User?    @relation(fields: [authorId], references: [id])
 }
 
+model Transaksi {
+  id          String        @id @default(cuid())
+  tanggal     DateTime
+  tipe        TipeTransaksi
+  kategori    KategoriTransaksi
+  jumlah      Float                        // dalam rupiah
+  keterangan  String?
+  idReferensi String?                      // opsional: cuid JurnalAktivitas / CatatanPanen
+  sumberAuto  Boolean       @default(false) // true = di-generate otomatis dari jurnal
+  buktiUrl    String?                      // URL foto struk
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model AsetKebun {
+  id              String   @id @default(cuid())
+  nama            String                        // contoh: "Tiang beton blok A"
+  nilaiPerolehan  Float                         // harga beli
+  umurEkonomiThn  Int                           // tahun
+  tanggalBeli     DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+enum TipeTransaksi {
+  PEMASUKAN
+  PENGELUARAN
+}
+
+enum KategoriTransaksi {
+  // Pemasukan
+  PENJUALAN_BUAH
+  PENJUALAN_BIBIT
+  SUBSIDI
+  HIBAH
+  LAINNYA_MASUK
+  // Pengeluaran
+  PUPUK
+  PESTISIDA
+  UPAH
+  IRIGASI
+  ALAT
+  TRANSPORTASI
+  PENYUSUTAN
+  LAINNYA_KELUAR
+}
+
+model JurnalAktivitas {
+  id           String   @id @default(cuid())
+  tanggal      DateTime
+  tipe         String   // "PEMUPUKAN", "HAMA", "PANEN", dll.
+  detailTeknis Json     // Untuk menyimpan { harga, bobot, hargaPerKg, dll. }
+  createdAt    DateTime @default(now())
+}
+
+model CatatanPanen {
+  id         String   @id @default(cuid())
+  tanggal    DateTime
+  totalKg    Float
+  hargaPerKg Float
+  pembeli    String   // e.g. "pengepul", "langsung"
+  createdAt  DateTime @default(now())
+}
+
+model Saprodi {
+  id        String           @id @default(cuid())
+  nama      String
+  stok      Float
+  satuan    String
+  riwayat   RiwayatSaprodi[]
+  createdAt DateTime         @default(now())
+}
+
+model RiwayatSaprodi {
+  id        String   @id @default(cuid())
+  saprodiId String
+  saprodi   Saprodi  @relation(fields: [saprodiId], references: [id])
+  tipe      String   // "masuk" / "keluar"
+  jumlah    Float
+  harga     Float?   // Harga per unit jika masuk
+  tanggal   DateTime
+  createdAt DateTime @default(now())
+}
+
+model PrediksiPanen {
+  id         String   @id @default(cuid())
+  tanggal    DateTime
+  estimasiKg Float
+  createdAt  DateTime @default(now())
+}
+
+
