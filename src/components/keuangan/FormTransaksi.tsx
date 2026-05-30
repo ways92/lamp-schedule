@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { Modal, Radio, DatePicker, Select, InputNumber, Input, Upload, Button, ConfigProvider } from "antd";
-import { toast } from "react-hot-toast";
-import { PlusOutlined, UploadOutlined, LoadingOutlined } from "@ant-design/icons";
+import { toast, Toaster } from "react-hot-toast";
+import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/actions/keuangan";
+import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/validations/keuangan";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
 import dayjs from "dayjs";
 
@@ -57,7 +57,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess }: FormTrans
     const isJpgOrPng = file.type === "image/jpeg" || file.type === "image/png";
     if (!isJpgOrPng) {
       toast.error("Anda hanya dapat mengunggah file JPG/PNG!");
-      return false;
+      return Upload.LIST_IGNORE; // Menggunakan token Antd untuk membatalkan antrean file secara resmi
     }
 
     setUploading(true);
@@ -81,7 +81,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess }: FormTrans
     } finally {
       setUploading(false);
     }
-    return false; // Mencegah upload default AntD
+    return false; // Mencegah upload default bawaan browser/AntD
   };
 
   const onSubmit = async (data: CreateTransaksiInput) => {
@@ -147,7 +147,15 @@ export default function FormTransaksi({ visible, onClose, onSuccess }: FormTrans
       footer={null}
       destroyOnHidden
       centered
+      zIndex={100}
     >
+      <Toaster
+        // position="top-center"
+        containerStyle={{
+          position: "absolute", // Membuat lokasi relatif terhadap kotak modal
+          zIndex: 999999        // Memastikan dia di atas form modal
+        }}
+      />
       <ConfigProvider
         theme={{
           token: {
@@ -156,127 +164,131 @@ export default function FormTransaksi({ visible, onClose, onSuccess }: FormTrans
         }}
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
-        {/* Tipe Transaksi */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Tipe Transaksi</label>
-          <Controller
-            name="tipe"
-            control={control}
-            render={({ field }) => (
-              <Radio.Group {...field} buttonStyle="solid" className="w-full flex">
-                <Radio.Button value={TipeTransaksi.PENGELUARAN} className="flex-1 text-center font-bold">
-                  Pengeluaran
-                </Radio.Button>
-                <Radio.Button value={TipeTransaksi.PEMASUKAN} className="flex-1 text-center font-bold">
-                  Pemasukan
-                </Radio.Button>
-              </Radio.Group>
-            )}
-          />
-        </div>
-
-        {/* Tanggal */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Tanggal</label>
-          <Controller
-            name="tanggal"
-            control={control}
-            render={({ field }) => (
-              <DatePicker
-                className="w-full"
-                value={field.value ? dayjs(field.value) : null}
-                onChange={(date) => field.onChange(date ? date.toDate() : new Date())}
-                format="DD MMMM YYYY"
-              />
-            )}
-          />
-          {errors.tanggal && <span className="text-xs text-rose-500">{errors.tanggal.message}</span>}
-        </div>
-
-        {/* Kategori */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Kategori</label>
-          <Controller
-            name="kategori"
-            control={control}
-            render={({ field }) => <Select {...field} className="w-full" options={getKategoriOptions()} />}
-          />
-          {errors.kategori && <span className="text-xs text-rose-500">{errors.kategori.message}</span>}
-        </div>
-
-        {/* Jumlah */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Jumlah (Rupiah)</label>
-          <Controller
-            name="jumlah"
-            control={control}
-            render={({ field }) => (
-              <InputNumber
-                {...field}
-                className="w-full font-bold text-base"
-                formatter={(value) => `Rp ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}
-                parser={(value) => value!.replace(/Rp\s?|(\.*)/g, "") as any}
-                placeholder="Masukkan jumlah nominal"
-              />
-            )}
-          />
-          {errors.jumlah && <span className="text-xs text-rose-500">{errors.jumlah.message}</span>}
-        </div>
-
-        {/* Keterangan */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Keterangan (Opsional)</label>
-          <Controller
-            name="keterangan"
-            control={control}
-            render={({ field }) => (
-              <TextArea
-                {...field}
-                rows={3}
-                placeholder="Rincian catatan transaksi..."
-                maxLength={200}
-                showCount
-                value={field.value || ""}
-              />
-            )}
-          />
-          {errors.keterangan && <span className="text-xs text-rose-500">{errors.keterangan.message}</span>}
-        </div>
-
-        {/* Upload Bukti Struk */}
-        <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Foto Struk / Bukti (Opsional)</label>
-          <div className="flex gap-4 items-center">
-            <Upload
-              beforeUpload={handleUpload}
-              showUploadList={false}
-              accept="image/*"
-            >
-              <Button icon={uploading ? <LoadingOutlined /> : <UploadOutlined />} disabled={uploading}>
-                {uploading ? "Mengunggah..." : "Pilih Gambar"}
-              </Button>
-            </Upload>
-            {previewUrl && (
-              <img
-                src={previewUrl}
-                alt="Preview Bukti"
-                className="w-12 h-12 rounded object-cover border border-gray-200"
-              />
-            )}
+          {/* Tipe Transaksi */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Tipe Transaksi</label>
+            <Controller
+              name="tipe"
+              control={control}
+              render={({ field }) => (
+                <Radio.Group {...field} buttonStyle="solid" className="w-full flex">
+                  <Radio.Button value={TipeTransaksi.PENGELUARAN} className="flex-1 text-center font-bold">
+                    Pengeluaran
+                  </Radio.Button>
+                  <Radio.Button value={TipeTransaksi.PEMASUKAN} className="flex-1 text-center font-bold">
+                    Pemasukan
+                  </Radio.Button>
+                </Radio.Group>
+              )}
+            />
           </div>
-        </div>
 
-        {/* Submit */}
-        <Button
-          type="primary"
-          htmlType="submit"
-          className="w-full font-bold h-10 mt-2"
-          loading={loading}
-          disabled={uploading}
-        >
-          {loading ? "Menyimpan..." : "Simpan Transaksi"}
-        </Button>
-      </form>
+          {/* Tanggal */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Tanggal</label>
+            <Controller
+              name="tanggal"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  className="w-full"
+                  value={field.value ? dayjs(field.value) : null}
+                  onChange={(date) => field.onChange(date ? date.toDate() : new Date())}
+                  format="DD MMMM YYYY"
+                />
+              )}
+            />
+            {errors.tanggal && <span className="text-xs text-rose-500">{errors.tanggal.message}</span>}
+          </div>
+
+          {/* Kategori */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Kategori</label>
+            <Controller
+              name="kategori"
+              control={control}
+              render={({ field }) => <Select {...field} className="w-full" options={getKategoriOptions()} />}
+            />
+            {errors.kategori && <span className="text-xs text-rose-500">{errors.kategori.message}</span>}
+          </div>
+
+          {/* Jumlah */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Jumlah (Rupiah)</label>
+            <Controller
+              name="jumlah"
+              control={control}
+              render={({ field }) => (
+                <InputNumber
+                  {...field}
+                  className="w-full font-bold text-base"
+                  formatter={(value) => value ? `Rp ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : ""}
+                  parser={(value) => {
+                    if (!value) return 0;
+                    const parsed = value.replace(/Rp\s?|(\.*)/g, "");
+                    return parsed ? parseFloat(parsed) : 0;
+                  }}
+                  placeholder="Masukkan jumlah nominal"
+                />
+              )}
+            />
+            {errors.jumlah && <span className="text-xs text-rose-500">{errors.jumlah.message}</span>}
+          </div>
+
+          {/* Keterangan */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Keterangan (Opsional)</label>
+            <Controller
+              name="keterangan"
+              control={control}
+              render={({ field }) => (
+                <TextArea
+                  {...field}
+                  rows={3}
+                  placeholder="Rincian catatan transaksi..."
+                  maxLength={200}
+                  showCount
+                  value={field.value || ""}
+                />
+              )}
+            />
+            {errors.keterangan && <span className="text-xs text-rose-500">{errors.keterangan.message}</span>}
+          </div>
+
+          {/* Upload Bukti Struk */}
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase">Foto Struk / Bukti (Opsional)</label>
+            <div className="flex gap-4 items-center">
+              <Upload
+                beforeUpload={handleUpload}
+                showUploadList={false}
+                accept="image/png, image/jpeg"
+              >
+                <Button icon={uploading ? <LoadingOutlined /> : <UploadOutlined />} disabled={uploading}>
+                  {uploading ? "Mengunggah..." : "Pilih Gambar"}
+                </Button>
+              </Upload>
+              {previewUrl && (
+                <img
+                  src={previewUrl}
+                  alt="Preview Bukti"
+                  className="w-12 h-12 rounded object-cover border border-gray-200"
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Submit */}
+          <Button
+            type="primary"
+            htmlType="submit"
+            className="w-full font-bold h-10 mt-2"
+            loading={loading}
+            disabled={uploading}
+          >
+            {loading ? "Menyimpan..." : "Simpan Transaksi"}
+          </Button>
+        </form>
       </ConfigProvider>
     </Modal>
   );

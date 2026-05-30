@@ -10,12 +10,12 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // url      = env("DATABASE_URL")
 }
 
 model User {
-  id       String   @id @default(uuid())
-  email    String    @unique
+  id       String     @id @default(uuid())
+  email    String     @unique
   password String
   name     String?
   articles Schedule[]
@@ -34,27 +34,27 @@ model Schedule {
 }
 
 model Transaksi {
-  id          String        @id @default(cuid())
+  id          String            @id @default(cuid())
   tanggal     DateTime
   tipe        TipeTransaksi
   kategori    KategoriTransaksi
-  jumlah      Float                        // dalam rupiah
+  jumlah      Float // dalam rupiah
   keterangan  String?
-  idReferensi String?                      // opsional: cuid JurnalAktivitas / CatatanPanen
-  sumberAuto  Boolean       @default(false) // true = di-generate otomatis dari jurnal
-  buktiUrl    String?                      // URL foto struk
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  idReferensi String? // opsional: cuid JurnalAktivitas / CatatanPanen
+  sumberAuto  Boolean           @default(false) // true = di-generate otomatis dari jurnal
+  buktiUrl    String? // URL foto struk
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 }
 
 model AsetKebun {
-  id              String   @id @default(cuid())
-  nama            String                        // contoh: "Tiang beton blok A"
-  nilaiPerolehan  Float                         // harga beli
-  umurEkonomiThn  Int                           // tahun
-  tanggalBeli     DateTime
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             String   @id @default(cuid())
+  nama           String // contoh: "Tiang beton blok A"
+  nilaiPerolehan Float // harga beli
+  umurEkonomiThn Int // tahun
+  tanggalBeli    DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 enum TipeTransaksi {
@@ -83,8 +83,8 @@ enum KategoriTransaksi {
 model JurnalAktivitas {
   id           String   @id @default(cuid())
   tanggal      DateTime
-  tipe         String   // "PEMUPUKAN", "HAMA", "PANEN", dll.
-  detailTeknis Json     // Untuk menyimpan { harga, bobot, hargaPerKg, dll. }
+  tipe         String // "PEMUPUKAN", "HAMA", "PANEN", dll.
+  detailTeknis Json // Untuk menyimpan { harga, bobot, hargaPerKg, dll. }
   createdAt    DateTime @default(now())
 }
 
@@ -93,7 +93,7 @@ model CatatanPanen {
   tanggal    DateTime
   totalKg    Float
   hargaPerKg Float
-  pembeli    String   // e.g. "pengepul", "langsung"
+  pembeli    String // e.g. "pengepul", "langsung"
   createdAt  DateTime @default(now())
 }
 
@@ -110,9 +110,9 @@ model RiwayatSaprodi {
   id        String   @id @default(cuid())
   saprodiId String
   saprodi   Saprodi  @relation(fields: [saprodiId], references: [id])
-  tipe      String   // "masuk" / "keluar"
+  tipe      String // "masuk" / "keluar"
   jumlah    Float
-  harga     Float?   // Harga per unit jika masuk
+  harga     Float? // Harga per unit jika masuk
   tanggal   DateTime
   createdAt DateTime @default(now())
 }
@@ -123,5 +123,3 @@ model PrediksiPanen {
   estimasiKg Float
   createdAt  DateTime @default(now())
 }
-
-

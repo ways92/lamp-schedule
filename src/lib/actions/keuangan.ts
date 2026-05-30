@@ -1,19 +1,12 @@
+"use server"; // 🌟 SEKARANG SUDAH AKTIF AMAN
+
 import { prisma } from "@/lib/prisma";
-import { z } from "zod";
 import dayjs from "dayjs";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
+import { z } from "zod";
 
-// Zod validation schemas
-export const CreateTransaksiSchema = z.object({
-  tanggal: z.preprocess((val) => (val instanceof Date ? val : new Date(val as string)), z.date()),
-  tipe: z.nativeEnum(TipeTransaksi),
-  kategori: z.nativeEnum(KategoriTransaksi),
-  jumlah: z.number().min(1, "Jumlah minimal harus Rp 1"),
-  keterangan: z.string().max(200, "Keterangan maksimal 200 karakter").optional().nullable(),
-  buktiUrl: z.string().url("Format bukti URL tidak valid").optional().nullable().or(z.literal("")),
-});
-
-export type CreateTransaksiInput = z.infer<typeof CreateTransaksiSchema>;
+// 🌟 IMPORT SKEMA DARI FILE VALIDASI YANG BARU
+import { CreateTransaksiSchema, CreateTransaksiInput, TransaksiFilter } from "@/lib/validations/keuangan";
 
 export async function createTransaksi(data: CreateTransaksiInput) {
   try {
@@ -37,34 +30,18 @@ export async function createTransaksi(data: CreateTransaksiInput) {
   }
 }
 
-export interface TransaksiFilter {
-  tipe?: TipeTransaksi;
-  kategori?: KategoriTransaksi;
-  bulan?: string; // "YYYY-MM"
-  page?: number;
-  limit?: number;
-}
-
 export async function getTransaksi(filter: TransaksiFilter) {
   try {
     const { tipe, kategori, bulan, page = 1, limit = 20 } = filter;
     const offset = (page - 1) * limit;
 
     const where: any = {};
-
-    if (tipe) {
-      where.tipe = tipe;
-    }
-    if (kategori) {
-      where.kategori = kategori;
-    }
+    if (tipe) where.tipe = tipe;
+    if (kategori) where.kategori = kategori;
     if (bulan) {
       const start = dayjs(bulan).startOf("month").toDate();
       const end = dayjs(bulan).endOf("month").toDate();
-      where.tanggal = {
-        gte: start,
-        lte: end,
-      };
+      where.tanggal = { gte: start, lte: end };
     }
 
     const [data, total] = await Promise.all([
@@ -88,14 +65,8 @@ export async function getSummaryKeuangan(bulan: string) {
     const start = dayjs(bulan).startOf("month").toDate();
     const end = dayjs(bulan).endOf("month").toDate();
 
-    // 1. Ambil semua transaksi bulan itu
     const transaksi = await prisma.transaksi.findMany({
-      where: {
-        tanggal: {
-          gte: start,
-          lte: end,
-        },
-      },
+      where: { tanggal: { gte: start, lte: end } },
     });
 
     let totalPemasukan = 0;
@@ -114,14 +85,8 @@ export async function getSummaryKeuangan(bulan: string) {
     const labaBersih = totalPemasukan - totalPengeluaran;
     const marginPersen = totalPemasukan > 0 ? (labaBersih / totalPemasukan) * 100 : 0;
 
-    // 2. Ambil data dari CatatanPanen untuk HPP dan BEP
     const panen = await prisma.catatanPanen.findMany({
-      where: {
-        tanggal: {
-          gte: start,
-          lte: end,
-        },
-      },
+      where: { tanggal: { gte: start, lte: end } },
     });
 
     const totalKg = panen.reduce((acc, curr) => acc + curr.totalKg, 0);
@@ -155,30 +120,16 @@ export async function autoImportDariJurnal(bulan: string) {
     const start = dayjs(bulan).startOf("month").toDate();
     const end = dayjs(bulan).endOf("month").toDate();
 
-    // 1. Ambil jurnal aktivitas bulan ini
     const jurnal = await prisma.jurnalAktivitas.findMany({
       where: {
-        tanggal: {
-          gte: start,
-          lte: end,
-        },
-        tipe: {
-          in: ["PEMUPUKAN", "HAMA", "PANEN"],
-        },
+        tanggal: { gte: start, lte: end },
+        tipe: { in: ["PEMUPUKAN", "HAMA", "PANEN"] },
       },
     });
 
-    // 2. Ambil transaksi yang sudah di-import untuk menghindari duplikasi
     const importedIds = await prisma.transaksi.findMany({
-      where: {
-        sumberAuto: true,
-        idReferensi: {
-          not: null,
-        },
-      },
-      select: {
-        idReferensi: true,
-      },
+      where: { sumberAuto: true, idReferensi: { not: null } },
+      select: { idReferensi: true },
     });
 
     const importedSet = new Set(importedIds.map((t) => t.idReferensi));
@@ -246,9 +197,10 @@ export async function deleteTransaksi(id: string) {
     }
 
     if (tx.sumberAuto) {
-      throw new Error(
-        "Transaksi ini di-generate otomatis dari jurnal. Hapus entri jurnal terkait untuk menghapus transaksi ini."
-      );
+      return {
+        success: false,
+        message: "Transaksi ini di-generate otomatis dari jurnal. Hapus entri jurnal terkait untuk menghapus transaksi ini."
+      };
     }
 
     await prisma.transaksi.delete({

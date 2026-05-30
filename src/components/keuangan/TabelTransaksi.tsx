@@ -6,6 +6,9 @@ import { CameraOutlined, DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { formatIDR } from "./MetrikKeuangan";
 
+// 🌟 1. IMPORT SERVER ACTION DI SINI SECARA STATIS
+import { deleteTransaksi } from "@/lib/actions/keuangan";
+
 interface Transaksi {
   id: string;
   tanggal: Date | string;
@@ -44,39 +47,27 @@ export default function TabelTransaksi({
 
   const getKategoriColor = (kategori: string) => {
     switch (kategori) {
-      case "PENJUALAN_BUAH":
-        return "emerald";
-      case "PENJUALAN_BIBIT":
-        return "teal";
-      case "SUBSIDI":
-        return "cyan";
-      case "HIBAH":
-        return "purple";
-      case "PUPUK":
-        return "amber";
-      case "PESTISIDA":
-        return "orange";
-      case "UPAH":
-        return "blue";
-      case "IRIGASI":
-        return "sky";
-      case "ALAT":
-        return "violet";
-      case "TRANSPORTASI":
-        return "indigo";
-      case "PENYUSUTAN":
-        return "pink";
-      default:
-        return "gray";
+      case "PENJUALAN_BUAH": return "emerald";
+      case "PENJUALAN_BIBIT": return "teal";
+      case "SUBSIDI": return "cyan";
+      case "HIBAH": return "purple";
+      case "PUPUK": return "amber";
+      case "PESTISIDA": return "orange";
+      case "UPAH": return "blue";
+      case "IRIGASI": return "sky";
+      case "ALAT": return "violet";
+      case "TRANSPORTASI": return "indigo";
+      case "PENYUSUTAN": return "pink";
+      default: return "gray";
     }
   };
 
   const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
-      // Import dynamic server action
-      const { deleteTransaksi } = await import("@/lib/actions/keuangan");
+      // 🌟 2. PANGGIL FUNGSINYA LANGSUNG
       const res = await deleteTransaksi(id);
+
       if (res.success) {
         message.success(res.message);
         if (onDeleteSuccess) onDeleteSuccess();
@@ -129,9 +120,8 @@ export default function TabelTransaksi({
       key: "tipe",
       render: (tipe: string) => (
         <span
-          className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-            tipe === "PEMASUKAN" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
-          }`}
+          className={`px-2.5 py-1 rounded-full text-xs font-bold ${tipe === "PEMASUKAN" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+            }`}
         >
           {tipe === "PEMASUKAN" ? "Pemasukan" : "Pengeluaran"}
         </span>
@@ -160,7 +150,7 @@ export default function TabelTransaksi({
           <Image
             src={url}
             alt="Bukti Struk"
-            preview={{ mask: <CameraOutlined className="text-sm" /> }}
+            preview={{ cover: <CameraOutlined className="text-sm" /> }}
             className="w-8 h-8 rounded object-cover cursor-pointer hover:opacity-85 transition-opacity"
             width={32}
             height={32}
@@ -209,13 +199,13 @@ export default function TabelTransaksi({
       pagination={
         current && pageSize && total
           ? {
-              current,
-              pageSize,
-              total,
-              onChange,
-              showSizeChanger: false,
-              className: "pr-4 pb-4",
-            }
+            current,
+            pageSize,
+            total,
+            onChange,
+            showSizeChanger: false,
+            className: "pr-4 pb-4",
+          }
           : false
       }
     />

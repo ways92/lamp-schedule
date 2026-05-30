@@ -72,3 +72,6 @@ next-env.d.ts
 # gemini
 gemini.md
 .gemini/
+
+# file sample
+files/
