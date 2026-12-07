@@ -1,8 +1,4 @@
-"use client";
-
 import React from "react";
-import { Card, Row, Col } from "antd";
-import { CheckCircleOutlined, WarningOutlined, InfoCircleOutlined } from "@ant-design/icons";
 
 interface Insight {
   tipe: "warning" | "info" | "success";
@@ -14,57 +10,31 @@ interface PanelInsightProps {
   insights: Insight[];
 }
 
+const GAYA = {
+  success: { garis: "bg-green-600", label: "Bagus", teks: "text-green-700" },
+  warning: { garis: "bg-pink-600", label: "Perhatikan", teks: "text-pink-700" },
+  info: { garis: "bg-stone-400", label: "Catatan", teks: "text-stone-500" },
+};
+
+// Catatan otomatis dari kebun, ditampilkan seperti buku catatan.
 export default function PanelInsight({ insights }: PanelInsightProps) {
   if (insights.length === 0) return null;
 
-  const getStyle = (tipe: string) => {
-    switch (tipe) {
-      case "success":
-        return {
-          bg: "bg-emerald-50/80 border-emerald-200",
-          icon: <CheckCircleOutlined className="text-emerald-600 text-xl" />,
-          text: "text-emerald-800",
-          desc: "text-emerald-600",
-        };
-      case "warning":
-        return {
-          bg: "bg-amber-50/80 border-amber-200",
-          icon: <WarningOutlined className="text-amber-600 text-xl" />,
-          text: "text-amber-800",
-          desc: "text-amber-600",
-        };
-      case "info":
-      default:
-        return {
-          bg: "bg-blue-50/80 border-blue-200",
-          icon: <InfoCircleOutlined className="text-blue-600 text-xl" />,
-          text: "text-blue-800",
-          desc: "text-blue-600",
-        };
-    }
-  };
-
   return (
-    <Row gutter={[16, 16]}>
+    <ul className="list-none p-0 m-0 divide-y divide-stone-200">
       {insights.map((item, idx) => {
-        const style = getStyle(item.tipe);
+        const g = GAYA[item.tipe] ?? GAYA.info;
         return (
-          <Col xs={24} md={8} key={idx}>
-            <Card
-              className={`${style.bg} border backdrop-blur-sm rounded-xl shadow-sm hover:shadow-md transition-all duration-300`}
-              bodyStyle={{ padding: "16px" }}
-            >
-              <div className="flex gap-3 items-start">
-                <div className="mt-0.5">{style.icon}</div>
-                <div>
-                  <h4 className={`${style.text} font-bold text-sm m-0`}>{item.judul}</h4>
-                  <p className={`${style.desc} text-xs mt-1 mb-0 leading-relaxed`}>{item.deskripsi}</p>
-                </div>
-              </div>
-            </Card>
-          </Col>
+          <li key={idx} className="anim-naik flex gap-4 py-4 first:pt-0 last:pb-0" style={{ ["--d" as string]: `${300 + idx * 80}ms` }}>
+            <span aria-hidden className={`w-1 shrink-0 rounded-full ${g.garis}`} />
+            <div>
+              <span className={`text-[11px] font-bold uppercase tracking-wider ${g.teks}`}>{g.label}</span>
+              <h4 className="m-0 mt-0.5 text-sm font-bold text-stone-900">{item.judul}</h4>
+              <p className="m-0 mt-1 text-sm text-stone-600 leading-relaxed">{item.deskripsi}</p>
+            </div>
+          </li>
         );
       })}
-    </Row>
+    </ul>
   );
 }

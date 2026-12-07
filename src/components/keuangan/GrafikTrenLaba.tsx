@@ -1,70 +1,74 @@
-"use client";
-
 import React from "react";
-import { Card } from "antd";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import Link from "next/link";
+import { formatIDR } from "./MetrikKeuangan";
 
 interface LineData {
-  bulan: string;
+  key: string; // YYYY-MM
+  bulan: string; // label pendek, mis. "Des"
   laba: number;
 }
 
 interface GrafikTrenLabaProps {
   data: LineData[];
+  aktif: string; // YYYY-MM
 }
 
-const formatRupiahTooltip = (value: any) => {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(Number(value));
-};
+const TINGGI = 56; // px, tinggi maksimum batang di atas/bawah garis nol
 
-export default function GrafikTrenLaba({ data }: GrafikTrenLabaProps) {
-  if (!data || data.length === 0) {
-    return (
-      <Card className="bg-white/60 backdrop-blur-md border border-white/80 rounded-2xl shadow-md p-6 h-[300px] flex items-center justify-center">
-        <span className="text-gray-400">Belum ada data tren laba bersih 12 bulan terakhir.</span>
-      </Card>
-    );
-  }
+// Strip 12 bulan: batang laba (hijau naik / magenta turun), klik untuk pindah bulan.
+export default function GrafikTrenLaba({ data, aktif }: GrafikTrenLabaProps) {
+  const maks = Math.max(...data.map((d) => Math.abs(d.laba)), 1);
+  const adaRugi = data.some((d) => d.laba < 0);
 
   return (
-    <Card
-      title={<span className="text-gray-800 font-bold text-base">Tren Laba Bersih (12 Bulan Terakhir)</span>}
-      className="bg-white/60 backdrop-blur-md border border-white/80 rounded-2xl shadow-md"
-    >
-      <div className="h-[250px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-            <XAxis dataKey="bulan" tickLine={false} tick={{ fill: "#6b7280", fontSize: 11 }} />
-            <YAxis
-              tickFormatter={(val) => `Rp ${val / 1000000}jt`}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "#6b7280", fontSize: 11 }}
-            />
-            <Tooltip
-              formatter={formatRupiahTooltip}
-              contentStyle={{
-                backgroundColor: "rgba(255, 255, 255, 0.9)",
-                borderRadius: "8px",
-                border: "1px solid #e5e7eb",
-              }}
-            />
-            <Line
-              type="monotone"
-              dataKey="laba"
-              stroke="#10b981"
-              strokeWidth={3}
-              dot={{ r: 4, fill: "#10b981", strokeWidth: 2 }}
-              activeDot={{ r: 6 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+    <section className="anim-naik" style={{ ["--d" as string]: "120ms" }}>
+      <div className="flex items-baseline justify-between mb-2 px-1">
+        <h3 className="m-0 text-sm font-bold text-stone-800">Laba 12 bulan</h3>
+        <span className="hidden sm:inline text-xs text-stone-500">Klik bulan untuk melihat detailnya</span>
       </div>
-    </Card>
+      <div className="overflow-x-auto rounded-2xl bg-white border border-stone-200 [scrollbar-width:thin]">
+      <nav aria-label="Pilih bulan" className="grid grid-cols-12 gap-1 p-2 min-w-[520px]">
+        {data.map((d, i) => {
+          const tinggi = Math.round((Math.abs(d.laba) / maks) * TINGGI);
+          const dipilih = d.key === aktif;
+          const rugi = d.laba < 0;
+          return (
+            <Link
+              key={d.key}
+              href={`/keuangan?bulan=${d.key}`}
+              scroll={false}
+              aria-current={dipilih ? "page" : undefined}
+              title={`${d.bulan}: ${formatIDR(d.laba)}`}
+              className={`group flex flex-col items-center rounded-xl pt-1 pb-1.5 transition-colors ${
+                dipilih ? "bg-stone-900" : "hover:bg-stone-200 hover:ring-1 hover:ring-stone-400"
+              }`}
+            >
+              <div className="w-full flex flex-col items-center" style={{ height: TINGGI }}>
+                <div className="flex-1" />
+                {!rugi && (
+                  <div
+                    className={`anim-tumbuh-y origin-bottom w-3/5 max-w-[22px] rounded-t-md ${dipilih ? "bg-green-400" : "bg-green-600 group-hover:bg-green-700"}`}
+                    style={{ height: Math.max(tinggi, d.laba > 0 ? 3 : 0), ["--d" as string]: `${i * 40}ms` }}
+                  />
+                )}
+              </div>
+              <div className={`w-full h-px ${dipilih ? "bg-stone-600" : "bg-stone-200"}`} />
+              {adaRugi && (
+                <div className="w-full flex flex-col items-center" style={{ height: TINGGI / 2 }}>
+                  {rugi && (
+                    <div
+                      className={`anim-tumbuh-y origin-top w-3/5 max-w-[22px] rounded-b-md ${dipilih ? "bg-pink-400" : "bg-pink-600 group-hover:bg-pink-700"}`}
+                      style={{ height: Math.max(Math.min(tinggi, TINGGI / 2), 3), ["--d" as string]: `${i * 40}ms` }}
+                    />
+                  )}
+                </div>
+              )}
+              <span className={`mt-1 text-[11px] font-semibold ${dipilih ? "text-white" : "text-stone-500"}`}>{d.bulan}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      </div>
+    </section>
   );
 }

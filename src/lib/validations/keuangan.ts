@@ -1,12 +1,14 @@
 // src/lib/validations/keuangan.ts
 import { z } from "zod";
-import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
+import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 
 export const CreateTransaksiSchema = z.object({
     tanggal: z.preprocess((val) => (val instanceof Date ? val : new Date(val as string)), z.date()),
     tipe: z.nativeEnum(TipeTransaksi),
     kategori: z.nativeEnum(KategoriTransaksi),
-    jumlah: z.number().min(1, "Jumlah minimal harus Rp 1"),
+    akun: z.nativeEnum(AkunTransaksi, { errorMap: () => ({ message: "Pilih akun: Kas (tunai) atau Bank (debit)" }) }),
+    jumlah: z.number().min(0, "Jumlah minimal harus Rp 0"),
+    jumlahEkspektasi: z.number().min(1, "Jumlah minimal harus Rp 1"),
     keterangan: z.string().max(200, "Keterangan maksimal 200 karakter").optional().nullable(),
     buktiUrl: z.string().url("Format bukti URL tidak valid").optional().nullable().or(z.literal("")),
 });
@@ -16,7 +18,34 @@ export type CreateTransaksiInput = z.infer<typeof CreateTransaksiSchema>;
 export interface TransaksiFilter {
     tipe?: TipeTransaksi;
     kategori?: KategoriTransaksi;
+    akun?: AkunTransaksi | "KOSONG"; // KOSONG = transaksi lama yang belum punya akun
     bulan?: string;
+    startDate?: string; // YYYY-MM-DD, dipakai bersama endDate
+    endDate?: string;
     page?: number;
     limit?: number;
 }
+export const OPSI_KATEGORI: Record<TipeTransaksi, { label: string; value: KategoriTransaksi }[]> = {
+    PEMASUKAN: [
+        { label: "Penjualan Buah", value: KategoriTransaksi.PENJUALAN_BUAH },
+        { label: "Penjualan Bibit", value: KategoriTransaksi.PENJUALAN_BIBIT },
+        { label: "Subsidi", value: KategoriTransaksi.SUBSIDI },
+        { label: "Hibah", value: KategoriTransaksi.HIBAH },
+        { label: "Lainnya", value: KategoriTransaksi.LAINNYA_MASUK },
+    ],
+    PENGELUARAN: [
+        { label: "Pupuk", value: KategoriTransaksi.PUPUK },
+        { label: "Pestisida", value: KategoriTransaksi.PESTISIDA },
+        { label: "Upah Pekerja", value: KategoriTransaksi.UPAH },
+        { label: "Irigasi & Air", value: KategoriTransaksi.IRIGASI },
+        { label: "Alat Kebun", value: KategoriTransaksi.ALAT },
+        { label: "Transportasi", value: KategoriTransaksi.TRANSPORTASI },
+        { label: "Penyusutan Aset", value: KategoriTransaksi.PENYUSUTAN },
+        { label: "Lain-lain", value: KategoriTransaksi.LAINNYA_KELUAR },
+    ],
+};
+
+// Label akun seperti di spreadsheet "Totalan": IN/OUT + CASH/DEBIT
+export const LABEL_AKUN: Record<AkunTransaksi, string> = { CASH: "Tunai (Cash)", DEBIT: "Debit (Bank)" };
+export const kodeTransaksi = (tipe: TipeTransaksi, akun: AkunTransaksi | null) =>
+    `${tipe === "PEMASUKAN" ? "IN" : "OUT"}${akun ? ` ${akun}` : ""}`;

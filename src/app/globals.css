@@ -19,3 +19,34 @@ body {
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
 } */
+
+/* Dashboard keuangan: animasi masuk ringan */
+@keyframes naik {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tumbuh-x { from { transform: scaleX(0); } }
+@keyframes tumbuh-y { from { transform: scaleY(0); } }
+.anim-naik { animation: naik 0.5s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+.anim-tumbuh-x { transform-origin: left; animation: tumbuh-x 0.8s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+.anim-tumbuh-y { animation: tumbuh-y 0.6s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-naik, .anim-tumbuh-x, .anim-tumbuh-y { animation: none; }
+}
+
+/* Halaman keuangan: tombol yang bisa diklik sedikit terangkat saat hover */
+.keuangan-ui .ant-btn:not(:disabled) { transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+.keuangan-ui .ant-btn:not(:disabled):not(.ant-btn-text):not(.ant-btn-link):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgba(28, 25, 23, 0.45);
+}
+.keuangan-ui .ant-btn:not(:disabled):active { transform: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .keuangan-ui .ant-btn:not(:disabled):hover { transform: none; }
+}
+
+/* Kalender rentang tanggal (Buku Transaksi): dua bulan ditumpuk di layar sempit */
+@media (max-width: 640px) {
+  .rentang-popup .ant-picker-panels { flex-direction: column; }
+  .rentang-popup .ant-picker-panel-container { max-width: calc(100vw - 24px); }
+}

@@ -1,8 +1,6 @@
-"use client";
-
 import React from "react";
-import { Card, Divider } from "antd";
-import { CalendarOutlined } from "@ant-design/icons";
+import dayjs from "dayjs";
+import "dayjs/locale/id";
 import { formatIDR } from "./MetrikKeuangan";
 
 interface JadwalPupuk {
@@ -17,66 +15,54 @@ interface PanelPrediksiProps {
     estimasiLaba: number;
     jadwalPupuk: JadwalPupuk[];
   };
+  namaBulan: string;
 }
 
-export default function PanelPrediksi({ prediksi }: PanelPrediksiProps) {
-  const labaNegatif = prediksi.estimasiLaba < 0;
+// Proyeksi dari rata-rata 3 bulan sebelumnya (lihat lib/kalkulasi/prediksi.ts).
+export default function PanelPrediksi({ prediksi, namaBulan }: PanelPrediksiProps) {
+  const rugi = prediksi.estimasiLaba < 0;
 
   return (
-    <Card
-      title={<span className="text-gray-800 font-bold text-base">Prediksi Arus Kas Bulan Depan</span>}
-      className="bg-white/60 backdrop-blur-md border border-white/80 rounded-2xl shadow-md"
+    <section
+      className="anim-naik rounded-3xl border-2 border-dashed border-stone-300 bg-[#fbf9f5] p-5 sm:p-6 flex flex-col"
+      style={{ ["--d" as string]: "240ms" }}
     >
-      <div className="space-y-4">
-        {/* Estimasi Pemasukan */}
-        <div className="flex justify-between items-center">
-          <span className="text-gray-500 font-medium text-sm">Estimasi Pemasukan</span>
-          <span className="font-bold text-emerald-600 text-sm">
-            {formatIDR(prediksi.estimasiPemasukan)}
-          </span>
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="m-0 text-base font-bold text-stone-900">Perkiraan {namaBulan}</h3>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">dari 3 bulan terakhir</span>
+      </div>
 
-        {/* Estimasi Pengeluaran */}
-        <div className="flex justify-between items-center">
-          <span className="text-gray-500 font-medium text-sm">Estimasi Pengeluaran</span>
-          <span className="font-bold text-rose-600 text-sm">
-            {formatIDR(prediksi.estimasiPengeluaran)}
-          </span>
-        </div>
+      <p className="m-0 mt-5 text-xs text-stone-500">Estimasi laba</p>
+      <p className={`m-0 text-2xl sm:text-3xl font-black tabular-nums tracking-tight break-words ${rugi ? "text-pink-700" : "text-green-700"}`}>
+        {formatIDR(prediksi.estimasiLaba)}
+      </p>
+      <p className="m-0 mt-1 text-sm text-stone-600 tabular-nums">
+        <span className="text-green-700">+{formatIDR(prediksi.estimasiPemasukan)}</span>
+        <span className="text-stone-400"> masuk · </span>
+        <span className="text-pink-700">−{formatIDR(prediksi.estimasiPengeluaran)}</span>
+        <span className="text-stone-400"> keluar</span>
+      </p>
 
-        {/* Estimasi Laba */}
-        <div className="flex justify-between items-center bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-          <span className="text-gray-700 font-bold text-sm">Estimasi Laba Bersih</span>
-          <span className={`font-extrabold text-sm ${labaNegatif ? "text-rose-600" : "text-emerald-600"}`}>
-            {formatIDR(prediksi.estimasiLaba)}
-          </span>
-        </div>
-
-        <Divider className="my-2 border-gray-200" />
-
-        {/* Jadwal Pemupukan Berikutnya */}
-        <div>
-          <span className="text-gray-700 font-bold text-xs uppercase tracking-wider block mb-2">
-            Jadwal Pemupukan Berikutnya
-          </span>
-          <div className="space-y-2">
-            {prediksi.jadwalPupuk.map((j, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between p-2 bg-amber-50/60 border border-amber-100 rounded-lg"
-              >
-                <div className="flex items-center gap-2">
-                  <CalendarOutlined className="text-amber-600 text-xs" />
-                  <span className="text-gray-700 font-semibold text-xs">{j.tanggal}</span>
+      <div className="mt-auto pt-6">
+        <p className="m-0 mb-2 text-xs font-bold text-stone-700">Jadwal pemupukan</p>
+        <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
+          {prediksi.jadwalPupuk.map((j) => {
+            const t = dayjs(j.tanggal).locale("id");
+            return (
+              <div key={j.tanggal} className="flex items-center gap-3 rounded-2xl bg-white border border-stone-200 p-3">
+                <div className="text-center leading-none">
+                  <div className="text-2xl font-black text-stone-900 tabular-nums">{t.format("DD")}</div>
+                  <div className="text-[10px] uppercase font-bold text-amber-600 mt-1">{t.format("MMM")}</div>
                 </div>
-                <span className="text-amber-700 font-bold text-xs">
-                  Est: {formatIDR(j.estimasiBiaya)}
-                </span>
+                <div className="text-xs text-stone-500">
+                  perkiraan biaya
+                  <div className="text-sm font-semibold text-stone-900 tabular-nums">{formatIDR(j.estimasiBiaya)}</div>
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </div>
-    </Card>
+    </section>
   );
 }

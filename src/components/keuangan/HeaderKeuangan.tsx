@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { DatePicker, Button, Tooltip, message } from "antd";
-import { ArrowLeftOutlined, CloudSyncOutlined, FilePdfOutlined } from "@ant-design/icons";
+import { DatePicker, Button, Tooltip } from "antd";
+import { ArrowLeftOutlined, CloudSyncOutlined, FilePdfOutlined, LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { useRouter, useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
 import Link from "next/link";
+import Image from "next/image";
+import { toast } from "react-hot-toast";
 
 interface HeaderKeuanganProps {
   bulan: string;
@@ -15,13 +17,14 @@ export default function HeaderKeuangan({ bulan }: HeaderKeuanganProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [importing, setImporting] = useState(false);
+  const aktif = dayjs(bulan, "YYYY-MM");
 
   const handleMonthChange = (date: dayjs.Dayjs | null) => {
     if (date) {
       const nextBulan = date.format("YYYY-MM");
       const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
       params.set("bulan", nextBulan);
-      router.push(`/keuangan?${params.toString()}`);
+      router.push(`/keuangan?${params.toString()}`, { scroll: false });
     }
   };
 
@@ -38,60 +41,59 @@ export default function HeaderKeuangan({ bulan }: HeaderKeuanganProps) {
 
       const data = await res.json();
       if (data.imported > 0) {
-        message.success(`Berhasil mengimpor ${data.imported} transaksi baru dari Jurnal!`);
+        toast.success(`Berhasil mengimpor ${data.imported} transaksi baru dari Jurnal!`);
         router.refresh();
       } else {
-        message.info("Tidak ada data baru di Jurnal yang perlu diimpor.");
+        toast("Tidak ada data baru di Jurnal yang perlu diimpor.", { icon: "ℹ️" });
       }
     } catch (err) {
-      message.error("Gagal melakukan auto-import: " + (err as Error).message);
+      toast.error("Gagal melakukan auto-import: " + (err as Error).message);
     } finally {
       setImporting(false);
     }
   };
 
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-      {/* Kiri: Back button & Title */}
+    <header className="anim-naik flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Link href="/dashboard">
-          <Tooltip title="Ke Dashboard" color="yellow">
-            <Button icon={<ArrowLeftOutlined />} />
+          <Tooltip title="Ke Dashboard">
+            <Button shape="circle" icon={<ArrowLeftOutlined />} aria-label="Ke Dashboard" />
           </Tooltip>
         </Link>
+        <Image src="/images/img-dragon.png" alt="" width={40} height={40} unoptimized className="object-contain" />
         <div>
-          <h1 className="text-xl font-bold m-0 text-gray-800">Keuangan & Analitik Kebun</h1>
-          <p className="text-gray-500 text-xs m-0">Kelola arus kas, HPP, dan wawasan otomatis kebun buah naga Anda.</p>
+          <h1 className="text-xl md:text-2xl font-black tracking-tight m-0 text-stone-900">Keuangan Kebun</h1>
+          <p className="text-stone-500 text-xs m-0">Arus kas, biaya produksi, dan catatan otomatis kebun buah naga.</p>
         </div>
       </div>
 
-      {/* Kanan: Controls */}
       <div className="flex flex-wrap items-center gap-2">
-        <DatePicker
-          picker="month"
-          value={dayjs(bulan, "YYYY-MM")}
-          onChange={handleMonthChange}
-          format="MMMM YYYY"
-          allowClear={false}
-          className="w-48"
-        />
+        <div className="flex w-full sm:w-auto items-center justify-between rounded-full bg-white border border-stone-200 p-1">
+          <Button type="text" shape="circle" size="small" icon={<LeftOutlined />} aria-label="Bulan sebelumnya"
+            onClick={() => handleMonthChange(aktif.subtract(1, "month"))} />
+          <DatePicker
+            picker="month"
+            value={aktif}
+            onChange={handleMonthChange}
+            format="MMMM YYYY"
+            allowClear={false}
+            variant="borderless"
+            suffixIcon={null}
+            className="flex-1 sm:flex-none sm:w-36 [&_input]:!text-center [&_input]:!font-semibold"
+          />
+          <Button type="text" shape="circle" size="small" icon={<RightOutlined />} aria-label="Bulan berikutnya"
+            onClick={() => handleMonthChange(aktif.add(1, "month"))} />
+        </div>
 
-        <Button
-          type="primary"
-          icon={<CloudSyncOutlined />}
-          loading={importing}
-          onClick={handleAutoImport}
-          className="bg-indigo-600 hover:bg-indigo-700"
-        >
-          {importing ? "Mengimpor..." : "Auto-Import"}
+        <Button type="primary" shape="round" className="max-sm:flex-1" icon={<CloudSyncOutlined />} loading={importing} onClick={handleAutoImport}>
+          {importing ? "Mengimpor..." : "Impor dari Jurnal"}
         </Button>
 
-        <Link href={`/keuangan/laporan?bulan=${bulan}`} target="_blank">
-          <Button type="default" icon={<FilePdfOutlined />} className="border-gray-300">
-            Laporan PDF
-          </Button>
+        <Link href={`/keuangan/laporan?bulan=${bulan}`} target="_blank" className="max-sm:flex-1 [&_.ant-btn]:max-sm:w-full">
+          <Button shape="round" icon={<FilePdfOutlined />}>Laporan</Button>
         </Link>
       </div>
-    </div>
+    </header>
   );
 }

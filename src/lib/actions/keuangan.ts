@@ -1,14 +1,25 @@
-"use server"; // 🌟 SEKARANG SUDAH AKTIF AMAN
+"use server";
+// Semua fungsi di file ini bisa dipanggil langsung dari browser (server action),
+// jadi setiap fungsi yang diekspor WAJIB memanggil wajibLogin() lebih dulu.
 
 import { prisma } from "@/lib/prisma";
 import dayjs from "dayjs";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
 import { z } from "zod";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/utils/authOptions";
 
 // 🌟 IMPORT SKEMA DARI FILE VALIDASI YANG BARU
+import { whereTransaksi } from "@/lib/keuangan/filterTransaksi";
 import { CreateTransaksiSchema, CreateTransaksiInput, TransaksiFilter } from "@/lib/validations/keuangan";
 
+async function wajibLogin() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) throw new Error("Unauthorized: silakan login ulang");
+}
+
 export async function createTransaksi(data: CreateTransaksiInput) {
+  await wajibLogin();
   try {
     const validated = CreateTransaksiSchema.parse(data);
     const newTransaksi = await prisma.transaksi.create({
@@ -16,7 +27,9 @@ export async function createTransaksi(data: CreateTransaksiInput) {
         tanggal: validated.tanggal,
         tipe: validated.tipe,
         kategori: validated.kategori,
+        jumlahEkspektasi: validated.jumlahEkspektasi || 0,
         jumlah: validated.jumlah,
+        akun: validated.akun,
         keterangan: validated.keterangan || null,
         buktiUrl: validated.buktiUrl || null,
       },
@@ -30,19 +43,38 @@ export async function createTransaksi(data: CreateTransaksiInput) {
   }
 }
 
-export async function getTransaksi(filter: TransaksiFilter) {
+export async function updateTransaksi(id: string, data: CreateTransaksiInput) {
+  await wajibLogin();
   try {
-    const { tipe, kategori, bulan, page = 1, limit = 20 } = filter;
-    const offset = (page - 1) * limit;
-
-    const where: any = {};
-    if (tipe) where.tipe = tipe;
-    if (kategori) where.kategori = kategori;
-    if (bulan) {
-      const start = dayjs(bulan).startOf("month").toDate();
-      const end = dayjs(bulan).endOf("month").toDate();
-      where.tanggal = { gte: start, lte: end };
+    const validated = CreateTransaksiSchema.parse(data);
+    const updated = await prisma.transaksi.update({
+      where: { id },
+      data: {
+        tanggal: validated.tanggal,
+        tipe: validated.tipe,
+        kategori: validated.kategori,
+        jumlahEkspektasi: validated.jumlahEkspektasi || 0,
+        jumlah: validated.jumlah,
+        akun: validated.akun,
+        keterangan: validated.keterangan || null,
+        buktiUrl: validated.buktiUrl || null,
+      },
+    });
+    return updated;
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      throw new Error(`Validasi gagal: ${error.errors.map((e) => e.message).join(", ")}`);
     }
+    throw new Error(`Gagal memperbarui transaksi: ${(error as Error).message}`);
+  }
+}
+
+export async function getTransaksi(filter: TransaksiFilter) {
+  await wajibLogin();
+  try {
+    const { page = 1, limit = 20 } = filter;
+    const offset = (page - 1) * limit;
+    const where = whereTransaksi(filter);
 
     const [data, total] = await Promise.all([
       prisma.transaksi.findMany({
@@ -61,6 +93,7 @@ export async function getTransaksi(filter: TransaksiFilter) {
 }
 
 export async function getSummaryKeuangan(bulan: string) {
+  await wajibLogin();
   try {
     const start = dayjs(bulan).startOf("month").toDate();
     const end = dayjs(bulan).endOf("month").toDate();
@@ -116,6 +149,7 @@ export async function getSummaryKeuangan(bulan: string) {
 }
 
 export async function autoImportDariJurnal(bulan: string) {
+  await wajibLogin();
   try {
     const start = dayjs(bulan).startOf("month").toDate();
     const end = dayjs(bulan).endOf("month").toDate();
@@ -187,6 +221,7 @@ export async function autoImportDariJurnal(bulan: string) {
 }
 
 export async function deleteTransaksi(id: string) {
+  await wajibLogin();
   try {
     const tx = await prisma.transaksi.findUnique({
       where: { id },

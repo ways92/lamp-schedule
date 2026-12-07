@@ -1,8 +1,5 @@
-"use client";
-
 import React from "react";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
-import { Card } from "antd";
+import { formatIDR } from "./MetrikKeuangan";
 
 interface GrafikPengeluaranProps {
   data: {
@@ -11,81 +8,49 @@ interface GrafikPengeluaranProps {
   }[];
 }
 
-const COLORS = [
-  "#2563eb", // blue
-  "#16a34a", // green
-  "#ea580c", // orange
-  "#db2777", // pink
-  "#ca8a04", // yellow-dark
-  "#7c3aed", // violet
-  "#0891b2", // cyan
-  "#4b5563", // gray
-  "#dc2626", // red
-  "#059669", // emerald
-];
+const formatCategoryName = (cat: string) =>
+  cat.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
-const formatRupiahTooltip = (value: any) => {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(Number(value));
-};
-
-const formatCategoryName = (cat: string) => {
-  return cat.replace("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-};
-
+// Ke mana uang keluar: daftar berperingkat dengan batang proporsi.
 export default function GrafikPengeluaran({ data }: GrafikPengeluaranProps) {
-  // Ubah ke format visual
-  const chartData = data
-    .map((item) => ({
-      name: formatCategoryName(item.kategori),
-      value: item.jumlah,
-    }))
-    .sort((a, b) => b.value - a.value);
-
-  if (chartData.length === 0) {
-    return (
-      <Card className="bg-white/60 backdrop-blur-md border border-white/80 rounded-2xl shadow-md p-6 h-[320px] flex items-center justify-center">
-        <span className="text-gray-400">Belum ada pengeluaran di periode ini.</span>
-      </Card>
-    );
-  }
+  const rows = [...data].sort((a, b) => b.jumlah - a.jumlah);
+  const total = rows.reduce((s, r) => s + r.jumlah, 0);
 
   return (
-    <Card
-      title={<span className="text-gray-800 font-bold text-base">Distribusi Pengeluaran</span>}
-      className="bg-white/60 backdrop-blur-md border border-white/80 rounded-2xl shadow-md"
-    >
-      <div className="h-[250px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 5 }}>
-            <XAxis type="number" hide />
-            <YAxis
-              dataKey="name"
-              type="category"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#374151", fontSize: 12 }}
-              width={100}
-            />
-            <Tooltip
-              formatter={formatRupiahTooltip}
-              contentStyle={{
-                backgroundColor: "rgba(255, 255, 255, 0.9)",
-                borderRadius: "8px",
-                border: "1px solid #e5e7eb",
-              }}
-            />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={16}>
-              {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+    <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-5 sm:p-6 h-full" style={{ ["--d" as string]: "180ms" }}>
+      <div className="flex items-baseline justify-between">
+        <h3 className="m-0 text-base font-bold text-stone-900">Ke mana uang keluar</h3>
+        {total > 0 && <span className="text-xs text-stone-500 tabular-nums">{formatIDR(total)}</span>}
       </div>
-    </Card>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-stone-500 mt-6 mb-0">Belum ada pengeluaran di bulan ini.</p>
+      ) : (
+        <ol className="list-none p-0 m-0 mt-5 space-y-4">
+          {rows.map((r, i) => {
+            const persen = total > 0 ? (r.jumlah / total) * 100 : 0;
+            return (
+              <li key={r.kategori}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="text-stone-800 font-medium min-w-0 truncate">
+                    <span className="text-stone-400 tabular-nums mr-2">{String(i + 1).padStart(2, "0")}</span>
+                    {formatCategoryName(r.kategori)}
+                  </span>
+                  <span className="tabular-nums text-stone-900 font-semibold shrink-0">
+                    {formatIDR(r.jumlah)} <span className="text-stone-400 font-normal">· {persen.toFixed(0)}%</span>
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                  <div
+                    className={`anim-tumbuh-x h-full rounded-full ${i === 0 ? "bg-pink-600" : "bg-pink-300"}`}
+                    style={{ width: `${persen}%`, ["--d" as string]: `${250 + i * 60}ms` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }

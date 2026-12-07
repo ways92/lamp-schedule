@@ -10,7 +10,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // url      = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -34,17 +34,19 @@ model Schedule {
 }
 
 model Transaksi {
-  id          String            @id @default(cuid())
-  tanggal     DateTime
-  tipe        TipeTransaksi
-  kategori    KategoriTransaksi
-  jumlah      Float // dalam rupiah
-  keterangan  String?
-  idReferensi String? // opsional: cuid JurnalAktivitas / CatatanPanen
-  sumberAuto  Boolean           @default(false) // true = di-generate otomatis dari jurnal
-  buktiUrl    String? // URL foto struk
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id               String            @id @default(cuid())
+  tanggal          DateTime
+  tipe             TipeTransaksi
+  kategori         KategoriTransaksi
+  jumlahEkspektasi Float             @default(0) // dalam rupiah (catatan/ekspektasi)
+  jumlah           Float // dalam rupiah (aktual/bank/kas)
+  akun             AkunTransaksi? // CASH (tunai) / DEBIT (bank); null = transaksi lama sebelum ada kolom ini
+  keterangan       String?
+  idReferensi      String? // opsional: cuid JurnalAktivitas / CatatanPanen
+  sumberAuto       Boolean           @default(false) // true = di-generate otomatis dari jurnal
+  buktiUrl         String? // URL foto struk
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 }
 
 model AsetKebun {
@@ -55,6 +57,11 @@ model AsetKebun {
   tanggalBeli    DateTime
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+enum AkunTransaksi {
+  CASH
+  DEBIT
 }
 
 enum TipeTransaksi {

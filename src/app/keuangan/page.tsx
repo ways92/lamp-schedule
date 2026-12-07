@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import dayjs from "dayjs";
-import { ConfigProvider, Button, Tooltip } from "antd";
+import "dayjs/locale/id";
+import { ConfigProvider } from "antd";
 import idID from "antd/es/locale/id_ID";
 import { getSummaryKeuangan, getTransaksi } from "@/lib/actions/keuangan";
 import { generateInsight } from "@/lib/kalkulasi/insight";
@@ -13,8 +14,8 @@ import PanelInsight from "@/components/keuangan/PanelInsight";
 import PanelPrediksi from "@/components/keuangan/PanelPrediksi";
 import TabelTransaksi from "@/components/keuangan/TabelTransaksi";
 import SkeletonLoading from "@/components/SkeletonLoading";
+import { temaKeuangan } from "@/components/keuangan/temaKeuangan";
 import Link from "next/link";
-import Image from "next/image";
 
 interface PageProps {
   searchParams: Promise<{ bulan?: string }>;
@@ -33,7 +34,7 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
   ]);
 
   // Hitung tren laba bersih 12 bulan terakhir secara paralel untuk performa maksimal
-  const trendMonths = Array.from({ length: 12 }, (_, i) => 
+  const trendMonths = Array.from({ length: 12 }, (_, i) =>
     dayjs(activeBulan).subtract(11 - i, "month").format("YYYY-MM")
   );
 
@@ -42,9 +43,15 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
   );
 
   const trendData = trendMonths.map((m, idx) => ({
-    bulan: dayjs(m).format("MMM YY"),
+    key: m,
+    bulan: dayjs(m).locale("id").format("MMM"),
     laba: trendSummaries[idx].labaBersih,
   }));
+
+  // trendMonths[10] = bulan sebelum bulan aktif
+  const bulanLalu = trendSummaries[10];
+  const namaBulan = dayjs(activeBulan).locale("id").format("MMMM YYYY");
+  const namaBulanLalu = dayjs(trendMonths[10]).locale("id").format("MMMM");
 
   // Serialisasi data untuk Client Components
   const serializedSummary = {
@@ -73,6 +80,8 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
     tanggal: tx.tanggal.toISOString(),
     tipe: tx.tipe,
     kategori: tx.kategori,
+    jumlahEkspektasi: tx.jumlahEkspektasi,
+    akun: tx.akun,
     jumlah: tx.jumlah,
     keterangan: tx.keterangan,
     buktiUrl: tx.buktiUrl,
@@ -80,64 +89,51 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
   }));
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-gray-200 via-gray-300 to-gray-100 text-black">
-      {/* Background decorations */}
-      <div className="absolute top-[-100px] right-[-100px] w-[250px] h-[250px] bg-gray-400 rounded-full shadow-[10px_10px_30px_rgba(0,0,0,0.3)]"></div>
-      <div className="absolute top-[-40px] right-[-50px] w-[200px] h-[200px] flex items-center justify-center overflow-hidden z-0 pointer-events-none">
-        <div className="w-full h-full animate-[spin_30s_linear_infinite]">
-          <Image
-            priority
-            unoptimized
-            src="/images/img-dragon.png"
-            alt="Dragon"
-            width={150}
-            height={150}
-            className="object-contain w-full h-full"
-          />
-        </div>
-      </div>
-
-      <div className="absolute top-1/3 left-1/4 w-96 h-96 bg-white opacity-30 blur-3xl rounded-full"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gray-400 opacity-30 blur-3xl rounded-full"></div>
-
-      <ConfigProvider locale={idID}>
+    <div className="keuangan-ui min-h-screen bg-[#f4f1ec] text-stone-900">
+      <ConfigProvider
+        locale={idID}
+        theme={temaKeuangan}
+      >
         <Suspense fallback={<SkeletonLoading />}>
-          <div className="relative z-10 p-4 max-w-7xl mx-auto pt-6 space-y-6">
-            {/* Header */}
+          <main className="px-3 py-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-5 sm:space-y-6">
             <HeaderKeuangan bulan={activeBulan} />
 
-            {/* Row 1: Metrik Keuangan */}
-            <MetrikKeuangan summary={serializedSummary} />
+            <MetrikKeuangan
+              summary={serializedSummary}
+              bulanLalu={bulanLalu}
+              namaBulan={namaBulan}
+              namaBulanLalu={namaBulanLalu}
+            />
 
-            {/* Row 2: Dua Kolom (Distribusi & Prediksi) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <GrafikPengeluaran data={summary.breakdown} />
-              <PanelPrediksi prediksi={serializedPrediksi} />
+            <GrafikTrenLaba data={trendData} aktif={activeBulan} />
+
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              <div className="lg:col-span-3">
+                <GrafikPengeluaran data={summary.breakdown} />
+              </div>
+              <div className="lg:col-span-2 flex [&>section]:flex-1">
+                <PanelPrediksi prediksi={serializedPrediksi} namaBulan={namaBulan} />
+              </div>
             </div>
 
-            {/* Row 3: Grafik Tren Laba */}
-            <GrafikTrenLaba data={trendData} />
-
-            {/* Row 4: Panel Insight */}
-            <div className="space-y-2">
-              <h3 className="text-gray-800 font-bold text-base m-0">Wawasan Keuangan Otomatis</h3>
+            <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-5 sm:p-6" style={{ ["--d" as string]: "300ms" }}>
+              <h3 className="m-0 mb-4 text-base font-bold text-stone-900">Catatan bulan ini</h3>
               <PanelInsight insights={serializedInsights} />
-            </div>
+            </section>
 
-            {/* Row 5: Tabel Transaksi Terbaru */}
-            <div className="space-y-3 bg-white/40 backdrop-blur-md border border-white/60 p-5 rounded-2xl shadow-md">
-              <div className="flex justify-between items-center">
+            <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-3 sm:p-6" style={{ ["--d" as string]: "360ms" }}>
+              <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-4 px-2 pt-2 sm:p-0">
                 <div>
-                  <h3 className="text-gray-800 font-bold text-base m-0">Transaksi Terbaru</h3>
-                  <p className="text-gray-500 text-xs m-0">10 transaksi terakhir yang dicatat di kebun Anda.</p>
+                  <h3 className="text-base font-bold text-stone-900 m-0">Transaksi terbaru</h3>
+                  <p className="text-stone-500 text-xs m-0">10 catatan terakhir di {namaBulan}.</p>
                 </div>
-                <Link href="/keuangan/transaksi" className="text-indigo-600 hover:text-indigo-800 font-bold text-sm">
+                <Link href="/keuangan/transaksi" className="rounded-full px-3 py-1.5 -mr-3 text-pink-700 font-semibold text-sm transition-colors hover:bg-pink-700 hover:text-white">
                   Lihat semua →
                 </Link>
               </div>
               <TabelTransaksi data={serializedTransaksi} />
-            </div>
-          </div>
+            </section>
+          </main>
         </Suspense>
       </ConfigProvider>
     </div>
