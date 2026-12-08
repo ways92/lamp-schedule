@@ -21,7 +21,7 @@ export default function GrafikTrenLaba({ data, aktif }: GrafikTrenLabaProps) {
   const adaRugi = data.some((d) => d.laba < 0);
 
   return (
-    <section className="anim-naik" style={{ ["--d" as string]: "120ms" }}>
+    <section className="anim-rise" style={{ ["--d" as string]: "120ms" }}>
       <div className="flex items-baseline justify-between mb-2 px-1">
         <h3 className="m-0 text-sm font-bold text-stone-800">Laba 12 bulan</h3>
         <span className="hidden sm:inline text-xs text-stone-500">Klik bulan untuk melihat detailnya</span>
@@ -47,7 +47,7 @@ export default function GrafikTrenLaba({ data, aktif }: GrafikTrenLabaProps) {
                 <div className="flex-1" />
                 {!rugi && (
                   <div
-                    className={`anim-tumbuh-y origin-bottom w-3/5 max-w-[22px] rounded-t-md ${dipilih ? "bg-green-400" : "bg-green-600 group-hover:bg-green-700"}`}
+                    className={`anim-grow-y origin-bottom w-3/5 max-w-[22px] rounded-t-md ${dipilih ? "bg-green-400" : "bg-green-600 group-hover:bg-green-700"}`}
                     style={{ height: Math.max(tinggi, d.laba > 0 ? 3 : 0), ["--d" as string]: `${i * 40}ms` }}
                   />
                 )}
@@ -57,7 +57,7 @@ export default function GrafikTrenLaba({ data, aktif }: GrafikTrenLabaProps) {
                 <div className="w-full flex flex-col items-center" style={{ height: TINGGI / 2 }}>
                   {rugi && (
                     <div
-                      className={`anim-tumbuh-y origin-top w-3/5 max-w-[22px] rounded-b-md ${dipilih ? "bg-pink-400" : "bg-pink-600 group-hover:bg-pink-700"}`}
+                      className={`anim-grow-y origin-top w-3/5 max-w-[22px] rounded-b-md ${dipilih ? "bg-pink-400" : "bg-pink-600 group-hover:bg-pink-700"}`}
                       style={{ height: Math.max(Math.min(tinggi, TINGGI / 2), 3), ["--d" as string]: `${i * 40}ms` }}
                     />
                   )}

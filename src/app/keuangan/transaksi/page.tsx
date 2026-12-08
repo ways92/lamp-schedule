@@ -77,21 +77,14 @@ function TransaksiPageContent() {
   const [tipe, setTipe] = useState<string | undefined>(searchParams ? (searchParams.get("tipe") || undefined) : undefined);
   const [kategori, setKategori] = useState<string | undefined>(searchParams ? (searchParams.get("kategori") || undefined) : undefined);
   const [akun, setAkun] = useState<string | undefined>(searchParams ? (searchParams.get("akun") || undefined) : undefined);
-  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
+  // dibaca langsung dari URL (bukan lewat effect) agar fetch pertama sudah memakai filter tanggal
+  const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(() => {
+    const start = searchParams?.get("startDate");
+    const end = searchParams?.get("endDate");
+    return start && end ? [dayjs(start), dayjs(end)] : null;
+  });
   const [page, setPage] = useState(parseInt((searchParams ? searchParams.get("page") : "1") || "1"));
   const [pageSize, setPageSize] = useState(10);
-
-  // Parse initial date params if present
-  useEffect(() => {
-    if (!searchParams) return;
-    const start = searchParams.get("startDate");
-    const end = searchParams.get("endDate");
-    if (start && end) {
-      setDateRange([dayjs(start), dayjs(end)]);
-    } else {
-      setDateRange(null);
-    }
-  }, [searchParams]);
 
   const paramsFilter = () => {
     const params = new URLSearchParams();
@@ -284,14 +277,14 @@ function TransaksiPageContent() {
   const warnaSelisih = (n: number) => (n === 0 ? "text-stone-500" : "text-amber-400");
 
   return (
-    <div className="keuangan-ui min-h-screen bg-[#f4f1ec] text-stone-900">
+    <div className="finance-ui min-h-screen bg-[#f4f1ec] text-stone-900">
       <ConfigProvider
         locale={idID}
         theme={temaKeuangan}
       >
         <main className="px-3 py-4 sm:p-6 md:p-8 max-w-6xl mx-auto space-y-5 sm:space-y-6">
           {/* Header */}
-          <header className="anim-naik flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <header className="anim-rise flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Link href="/keuangan">
                 <Tooltip title="Kembali ke Keuangan">
@@ -303,7 +296,7 @@ function TransaksiPageContent() {
                 <p className="text-stone-500 text-xs m-0">Semua uang masuk dan keluar kebun, dibandingkan dengan catatannya.</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 [&_.ant-btn]:max-sm:w-full [&_.ant-btn]:max-sm:!px-3">
+            <div className="dark-buttons grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 [&_.ant-btn]:max-sm:w-full [&_.ant-btn]:max-sm:!px-3">
               <ImporXlsx onSuccess={fetchData} />
               {/* Unduh sesuai filter aktif; format sama dengan impor */}
               <a href={`/api/keuangan/ekspor?${paramsFilter().toString()}`} download className="contents">
@@ -328,7 +321,7 @@ function TransaksiPageContent() {
           </header>
 
           {/* Ringkasan: total semua transaksi sesuai filter */}
-          <section className="anim-naik rounded-3xl bg-stone-900 text-stone-100 p-4 sm:p-5 md:p-6" style={{ ["--d" as string]: "80ms" }}>
+          <section className="anim-rise rounded-3xl bg-stone-900 text-stone-100 p-4 sm:p-5 md:p-6" style={{ ["--d" as string]: "80ms" }}>
             <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
               <h2 className="m-0 text-sm font-semibold text-stone-300">Ringkasan saldo</h2>
               <span className="text-xs text-stone-500 tabular-nums">
@@ -416,7 +409,7 @@ function TransaksiPageContent() {
           </section>
 
           {/* Filter */}
-          <section className="anim-naik flex flex-col md:flex-row md:items-center gap-3" style={{ ["--d" as string]: "140ms" }}>
+          <section className="anim-rise flex flex-col md:flex-row md:items-center gap-3" style={{ ["--d" as string]: "140ms" }}>
             <Segmented
               value={tipe ?? ""}
               onChange={(val) => {
@@ -460,7 +453,7 @@ function TransaksiPageContent() {
                 setPage(1);
               }}
               className="w-full md:w-72"
-              classNames={{ popup: "rentang-popup" }}
+              classNames={{ popup: "range-picker-popup" }}
             />
             {filterAktif.length > 0 && (
               <Button type="text" icon={<ReloadOutlined />} onClick={handleReset} className="md:ml-auto self-start md:self-auto bg-black hover:bg-black/10 text-stone-100 hover:text-stone-900 rounded-full">
@@ -471,7 +464,7 @@ function TransaksiPageContent() {
 
           {/* Indikator filter aktif */}
           {filterAktif.length > 0 && (
-            <div className="anim-naik flex flex-wrap items-center gap-2 -mt-2" aria-live="polite">
+            <div className="anim-rise flex flex-wrap items-center gap-2 -mt-2" aria-live="polite">
               <span className="text-xs font-semibold text-stone-500">
                 Filter aktif · {total} hasil
               </span>
@@ -502,7 +495,7 @@ function TransaksiPageContent() {
           )}
 
           {/* Tabel */}
-          <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-2 md:p-4" style={{ ["--d" as string]: "200ms" }}>
+          <section className="anim-rise rounded-3xl bg-white border border-stone-200 p-2 md:p-4" style={{ ["--d" as string]: "200ms" }}>
             {dipilih.length > 0 && (
               <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-stone-900 px-4 py-2.5 text-white" aria-live="polite">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

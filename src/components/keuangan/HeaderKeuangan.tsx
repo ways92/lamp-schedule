@@ -54,7 +54,7 @@ export default function HeaderKeuangan({ bulan }: HeaderKeuanganProps) {
   };
 
   return (
-    <header className="anim-naik flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <header className="anim-rise flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <Link href="/dashboard">
           <Tooltip title="Ke Dashboard">
@@ -69,7 +69,7 @@ export default function HeaderKeuangan({ bulan }: HeaderKeuanganProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full sm:w-auto items-center justify-between rounded-full bg-white border border-stone-200 p-1">
+        <div className="flex w-full sm:w-auto items-center justify-between rounded-full border dark-pill h-10 px-1">
           <Button type="text" shape="circle" size="small" icon={<LeftOutlined />} aria-label="Bulan sebelumnya"
             onClick={() => handleMonthChange(aktif.subtract(1, "month"))} />
           <DatePicker
@@ -78,21 +78,24 @@ export default function HeaderKeuangan({ bulan }: HeaderKeuanganProps) {
             onChange={handleMonthChange}
             format="MMMM YYYY"
             allowClear={false}
+            inputReadOnly
             variant="borderless"
             suffixIcon={null}
-            className="flex-1 sm:flex-none sm:w-36 [&_input]:!text-center [&_input]:!font-semibold"
+            className="flex-1 sm:flex-none sm:w-36 [&_input]:!text-center [&_input]:!font-semibold [&_input]:!cursor-pointer [&_input]:caret-transparent"
           />
           <Button type="text" shape="circle" size="small" icon={<RightOutlined />} aria-label="Bulan berikutnya"
             onClick={() => handleMonthChange(aktif.add(1, "month"))} />
         </div>
 
-        <Button type="primary" shape="round" className="max-sm:flex-1" icon={<CloudSyncOutlined />} loading={importing} onClick={handleAutoImport}>
-          {importing ? "Mengimpor..." : "Impor dari Jurnal"}
-        </Button>
+        <div className="dark-buttons contents">
+          <Button type="primary" shape="round" className="max-sm:flex-1 !h-10 !px-5" icon={<CloudSyncOutlined />} loading={importing} onClick={handleAutoImport}>
+            {importing ? "Mengimpor..." : "Impor dari Jurnal"}
+          </Button>
 
-        <Link href={`/keuangan/laporan?bulan=${bulan}`} target="_blank" className="max-sm:flex-1 [&_.ant-btn]:max-sm:w-full">
-          <Button shape="round" icon={<FilePdfOutlined />}>Laporan</Button>
-        </Link>
+          <Link href={`/keuangan/laporan?bulan=${bulan}`} target="_blank" className="max-sm:flex-1 [&_.ant-btn]:max-sm:w-full">
+            <Button shape="round" className="!h-10 !px-5" icon={<FilePdfOutlined />}>Laporan</Button>
+          </Link>
+        </div>
       </div>
     </header>
   );

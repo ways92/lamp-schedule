@@ -24,7 +24,7 @@ export default function PanelPrediksi({ prediksi, namaBulan }: PanelPrediksiProp
 
   return (
     <section
-      className="anim-naik rounded-3xl border-2 border-dashed border-stone-300 bg-[#fbf9f5] p-5 sm:p-6 flex flex-col"
+      className="anim-rise rounded-3xl border-2 border-dashed border-stone-300 bg-[#fbf9f5] p-5 sm:p-6 flex flex-col"
       style={{ ["--d" as string]: "240ms" }}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

@@ -19,7 +19,7 @@ Sebelum mengubah file, cek bagian **Peta Ketergantungan** (§6) dan **Titik Rawa
 | Tanggal | dayjs (locale `id`, plugin utc/timezone). Zona waktu bisnis: **Asia/Jakarta** |
 | Grafik | recharts |
 | Notifikasi | react-hot-toast (`<Toaster/>` di root layout) dan antd `message` (login/register) |
-| Responsif (keuangan) | Breakpoint Tailwind: `<440px` satu kolom untuk angka, `sm` 640px (ringkasan saldo: kartu bertumpuk di bawahnya, tabel di atasnya), `lg` 1024px (grid 5 kolom dashboard). Strip 12 bulan & tabel transaksi bergulir ke samping di layar sempit. Popup rentang tanggal ditumpuk lewat kelas `rentang-popup` di `globals.css`. |
+| Responsif (keuangan) | Breakpoint Tailwind: `<440px` satu kolom untuk angka, `sm` 640px (ringkasan saldo: kartu bertumpuk di bawahnya, tabel di atasnya), `lg` 1024px (grid 5 kolom dashboard). Strip 12 bulan & tabel transaksi bergulir ke samping di layar sempit. Popup rentang tanggal ditumpuk lewat kelas `range-picker-popup` di `globals.css`. |
 | Alias | `@/*` → `src/*` (di `tsconfig.json` dan `next.config.ts` webpack alias) |
 | Build | `prisma generate && next build`. ESLint diabaikan saat build (`ignoreDuringBuilds`) |
 
@@ -149,7 +149,7 @@ Susunan halaman (desain ulang Desember 2026: latar kertas `#f4f1ec`, hijau = uan
 5. `PanelInsight` — daftar catatan (Bagus / Perhatikan / Catatan).
 6. Transaksi terbaru — `TabelTransaksi` **hanya baca** (tanpa kolom Aksi), 10 transaksi bulan aktif. Tambah/edit/hapus hanya di Buku Transaksi lewat "Lihat semua →" (`/keuangan/transaksi`).
 
-Animasi masuk memakai kelas `anim-naik`, `anim-tumbuh-x`, `anim-tumbuh-y` di `globals.css` (jeda via CSS var `--d`), dimatikan bila `prefers-reduced-motion`.
+Animasi masuk memakai kelas `anim-rise`, `anim-grow-x`, `anim-grow-y` di `globals.css` (jeda via CSS var `--d`), dimatikan bila `prefers-reduced-motion`.
 
 **`getSummaryKeuangan(bulan)`** mengembalikan:
 - `totalPemasukan`, `totalPengeluaran` = jumlah field **`jumlah`** (aktual) transaksi bulan itu.
@@ -315,7 +315,7 @@ Data keuangan (`Transaksi` dan model kebun lain) **tidak punya `userId`**: semua
 | Props `TabelTransaksi` | `transaksi/page.tsx` (paginasi server + `onEdit`), `keuangan/page.tsx` (hanya `data`, tanpa Aksi) |
 | Props `FormTransaksi` | `transaksi/page.tsx` |
 | `formatIDR` (di `MetrikKeuangan.tsx`, jangan tambah `"use client"` di file ini) | `transaksi/page.tsx`, `laporan/page.tsx`, `KalkulasiHPP`, komponen keuangan lain |
-| Tema antd keuangan (`temaKeuangan.ts`) dan kelas `keuangan-ui` di `globals.css` | `/keuangan`, `/keuangan/transaksi`, modal `FormTransaksi` (memakai `rootClassName="keuangan-ui"` dan menimpa hover tombol utama dengan warna tipe) |
+| Tema antd keuangan (`temaKeuangan.ts`) dan kelas `finance-ui` di `globals.css` | `/keuangan`, `/keuangan/transaksi`, modal `FormTransaksi` (memakai `rootClassName="finance-ui"` dan menimpa hover tombol utama dengan warna tipe) |
 | Kunci `detailTeknis` jurnal | `autoImportDariJurnal` |
 | Nilai `pembeli` di `CatatanPanen` | insight saluran jual (cari kata "pengepul"/"langsung") |
 | Format spreadsheet impor / `xlsxTransaksi.ts` | `scripts/cek-impor-xlsx.ts` (perbarui file tiruan & assert), `ImporXlsx.tsx` (tipe `BarisPratinjau`) |
@@ -344,6 +344,10 @@ Dicatat agar tidak dikira bug baru dan agar tidak "diperbaiki" setengah jalan.
 14. Transaksi hasil auto-import punya `jumlahEkspektasi = 0`; karena edit/hapus di-disable untuk `sumberAuto`, ini tidak bentrok dengan validasi ≥ 1.
 15. Kolom `jumlahEkspektasi` baru ditambahkan di branch ini (belum di-commit): database harus di-`prisma db push` sebelum deploy.
 16. Kolom `akun` (enum `AkunTransaksi`) juga baru: jalankan `npx prisma db push` (aditif, nullable). Laporan cetak belum menampilkan akun; saldo per akun hanya akurat bila transaksi lama sudah diisi akunnya.
+17. ~~`/keuangan` & `/keuangan/laporan` membalas HTTP 500 saat render server~~ — sudah diperbaiki: `SkeletonLoading` dipakai sebagai fallback `<Suspense>` di server component, dan `Skeleton.Input`/`Skeleton.Button` (properti statis antd) bernilai `undefined` di sana. Kini bertanda `"use client"`. Komponen yang memakai `Komponen.SubKomponen` dari antd harus client component.
+18. ~~Tanggal yang diketik di form transaksi diabaikan~~ — sudah diperbaiki: form memakai `@/config/dateConfig` (dayjs berbahasa Indonesia) agar "10 Januari 2001" bisa dibaca, dan Enter di kolom tanggal tidak lagi men-submit form.
+19. `?bulan=` yang bukan `YYYY-MM` di dashboard/laporan jatuh ke bulan ini. Buku Transaksi membaca `startDate`/`endDate` dari URL langsung saat state dibuat (sebelumnya fetch pertama tanpa filter tanggal bisa menimpa hasil).
+20. E2E Playwright ada di `e2e/` (lihat `e2e/README.md`). Data uji hanya di Januari 2001 dengan keterangan `[E2E]`; jangan isi bulan itu dengan data asli.
 
 ---
 

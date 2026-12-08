@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import dayjs from "dayjs";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
 import { z } from "zod";
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/utils/authOptions";
 
@@ -13,8 +14,11 @@ import { authOptions } from "@/utils/authOptions";
 import { whereTransaksi } from "@/lib/keuangan/filterTransaksi";
 import { CreateTransaksiSchema, CreateTransaksiInput, TransaksiFilter } from "@/lib/validations/keuangan";
 
+// Satu halaman bisa memanggil beberapa fungsi di sini; sesi cukup dibaca sekali per request
+const sesiRequest = cache(() => getServerSession(authOptions));
+
 async function wajibLogin() {
-  const session = await getServerSession(authOptions);
+  const session = await sesiRequest();
   if (!session?.user) throw new Error("Unauthorized: silakan login ulang");
 }
 
@@ -98,9 +102,17 @@ export async function getSummaryKeuangan(bulan: string) {
     const start = dayjs(bulan).startOf("month").toDate();
     const end = dayjs(bulan).endOf("month").toDate();
 
-    const transaksi = await prisma.transaksi.findMany({
-      where: { tanggal: { gte: start, lte: end } },
-    });
+    // dua query sekaligus: tiap query ke DB ~150 ms, jadi jangan menunggu satu per satu
+    const [transaksi, panen] = await Promise.all([
+      prisma.transaksi.findMany({
+        where: { tanggal: { gte: start, lte: end } },
+        select: { tipe: true, kategori: true, jumlah: true },
+      }),
+      prisma.catatanPanen.findMany({
+        where: { tanggal: { gte: start, lte: end } },
+        select: { totalKg: true, hargaPerKg: true },
+      }),
+    ]);
 
     let totalPemasukan = 0;
     let totalPengeluaran = 0;
@@ -117,10 +129,6 @@ export async function getSummaryKeuangan(bulan: string) {
 
     const labaBersih = totalPemasukan - totalPengeluaran;
     const marginPersen = totalPemasukan > 0 ? (labaBersih / totalPemasukan) * 100 : 0;
-
-    const panen = await prisma.catatanPanen.findMany({
-      where: { tanggal: { gte: start, lte: end } },
-    });
 
     const totalKg = panen.reduce((acc, curr) => acc + curr.totalKg, 0);
     const totalNilaiJual = panen.reduce((acc, curr) => acc + curr.totalKg * curr.hargaPerKg, 0);
@@ -146,6 +154,33 @@ export async function getSummaryKeuangan(bulan: string) {
   } catch (error) {
     throw new Error(`Gagal mengambil ringkasan keuangan: ${(error as Error).message}`);
   }
+}
+
+/** Total masuk, keluar, dan laba per bulan untuk `jumlahBulan` bulan yang berakhir di `bulanAkhir` (YYYY-MM), dengan satu query. */
+export async function getTrenLaba(bulanAkhir: string, jumlahBulan = 12) {
+  await wajibLogin();
+  const bulanList = Array.from({ length: jumlahBulan }, (_, i) =>
+    dayjs(bulanAkhir).subtract(jumlahBulan - 1 - i, "month").format("YYYY-MM")
+  );
+  const transaksi = await prisma.transaksi.findMany({
+    where: {
+      tanggal: { gte: dayjs(bulanList[0]).startOf("month").toDate(), lte: dayjs(bulanAkhir).endOf("month").toDate() },
+    },
+    select: { tanggal: true, tipe: true, jumlah: true },
+  });
+
+  // dikelompokkan dengan dayjs (zona waktu server), sama seperti batas bulan di getSummaryKeuangan
+  const perBulan = new Map(bulanList.map((b) => [b, { pemasukan: 0, pengeluaran: 0 }]));
+  for (const t of transaksi) {
+    const total = perBulan.get(dayjs(t.tanggal).format("YYYY-MM"));
+    if (!total) continue;
+    if (t.tipe === TipeTransaksi.PEMASUKAN) total.pemasukan += t.jumlah;
+    else total.pengeluaran += t.jumlah;
+  }
+  return bulanList.map((bulan) => {
+    const { pemasukan, pengeluaran } = perBulan.get(bulan)!;
+    return { bulan, pemasukan, pengeluaran, laba: pemasukan - pengeluaran };
+  });
 }
 
 export async function autoImportDariJurnal(bulan: string) {

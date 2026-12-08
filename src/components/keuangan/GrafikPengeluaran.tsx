@@ -17,7 +17,7 @@ export default function GrafikPengeluaran({ data }: GrafikPengeluaranProps) {
   const total = rows.reduce((s, r) => s + r.jumlah, 0);
 
   return (
-    <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-5 sm:p-6 h-full" style={{ ["--d" as string]: "180ms" }}>
+    <section className="anim-rise rounded-3xl bg-white border border-stone-200 p-5 sm:p-6 h-full" style={{ ["--d" as string]: "180ms" }}>
       <div className="flex items-baseline justify-between">
         <h3 className="m-0 text-base font-bold text-stone-900">Ke mana uang keluar</h3>
         {total > 0 && <span className="text-xs text-stone-500 tabular-nums">{formatIDR(total)}</span>}
@@ -42,7 +42,7 @@ export default function GrafikPengeluaran({ data }: GrafikPengeluaranProps) {
                 </div>
                 <div className="mt-1.5 h-1.5 rounded-full bg-stone-100 overflow-hidden">
                   <div
-                    className={`anim-tumbuh-x h-full rounded-full ${i === 0 ? "bg-pink-600" : "bg-pink-300"}`}
+                    className={`anim-grow-x h-full rounded-full ${i === 0 ? "bg-pink-600" : "bg-pink-300"}`}
                     style={{ width: `${persen}%`, ["--d" as string]: `${250 + i * 60}ms` }}
                   />
                 </div>

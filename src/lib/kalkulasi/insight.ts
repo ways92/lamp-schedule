@@ -18,34 +18,35 @@ export async function generateInsight(bulan: string): Promise<Insight[]> {
   const prev2Start = dayjs(bulan).subtract(2, "month").startOf("month").toDate();
   const prev2End = dayjs(bulan).subtract(2, "month").endOf("month").toDate();
 
+  // Semua query dijalankan sekaligus (tiap query ke DB ~150 ms; berurutan = lambat)
+  const [currentPupuk, prev1Pupuk, prev2Pupuk, totalPemasukanAgg, totalPengeluaranAgg, panen] = await Promise.all([
+    prisma.transaksi.aggregate({
+      _sum: { jumlah: true },
+      where: { tipe: "PENGELUARAN", kategori: "PUPUK", tanggal: { gte: currentStart, lte: currentEnd } },
+    }),
+    prisma.transaksi.aggregate({
+      _sum: { jumlah: true },
+      where: { tipe: "PENGELUARAN", kategori: "PUPUK", tanggal: { gte: prev1Start, lte: prev1End } },
+    }),
+    prisma.transaksi.aggregate({
+      _sum: { jumlah: true },
+      where: { tipe: "PENGELUARAN", kategori: "PUPUK", tanggal: { gte: prev2Start, lte: prev2End } },
+    }),
+    prisma.transaksi.aggregate({
+      _sum: { jumlah: true },
+      where: { tipe: "PEMASUKAN", tanggal: { gte: currentStart, lte: currentEnd } },
+    }),
+    prisma.transaksi.aggregate({
+      _sum: { jumlah: true },
+      where: { tipe: "PENGELUARAN", tanggal: { gte: currentStart, lte: currentEnd } },
+    }),
+    prisma.catatanPanen.findMany({
+      where: { tanggal: { gte: currentStart, lte: currentEnd } },
+      select: { totalKg: true, hargaPerKg: true, pembeli: true },
+    }),
+  ]);
+
   // 1. Biaya PUPUK
-  const currentPupuk = await prisma.transaksi.aggregate({
-    _sum: { jumlah: true },
-    where: {
-      tipe: "PENGELUARAN",
-      kategori: "PUPUK",
-      tanggal: { gte: currentStart, lte: currentEnd },
-    },
-  });
-
-  const prev1Pupuk = await prisma.transaksi.aggregate({
-    _sum: { jumlah: true },
-    where: {
-      tipe: "PENGELUARAN",
-      kategori: "PUPUK",
-      tanggal: { gte: prev1Start, lte: prev1End },
-    },
-  });
-
-  const prev2Pupuk = await prisma.transaksi.aggregate({
-    _sum: { jumlah: true },
-    where: {
-      tipe: "PENGELUARAN",
-      kategori: "PUPUK",
-      tanggal: { gte: prev2Start, lte: prev2End },
-    },
-  });
-
   const curPupukVal = currentPupuk._sum.jumlah || 0;
   const p1PupukVal = prev1Pupuk._sum.jumlah || 0;
   const p2PupukVal = prev2Pupuk._sum.jumlah || 0;
@@ -61,22 +62,6 @@ export async function generateInsight(bulan: string): Promise<Insight[]> {
   }
 
   // 2. Margin
-  const totalPemasukanAgg = await prisma.transaksi.aggregate({
-    _sum: { jumlah: true },
-    where: {
-      tipe: "PEMASUKAN",
-      tanggal: { gte: currentStart, lte: currentEnd },
-    },
-  });
-
-  const totalPengeluaranAgg = await prisma.transaksi.aggregate({
-    _sum: { jumlah: true },
-    where: {
-      tipe: "PENGELUARAN",
-      tanggal: { gte: currentStart, lte: currentEnd },
-    },
-  });
-
   const totalPemasukan = totalPemasukanAgg._sum.jumlah || 0;
   const totalPengeluaran = totalPengeluaranAgg._sum.jumlah || 0;
   const laba = totalPemasukan - totalPengeluaran;
@@ -97,12 +82,6 @@ export async function generateInsight(bulan: string): Promise<Insight[]> {
   }
 
   // 3. Saluran Jual
-  const panen = await prisma.catatanPanen.findMany({
-    where: {
-      tanggal: { gte: currentStart, lte: currentEnd },
-    },
-  });
-
   let totalKgPengepul = 0;
   let totalIdrPengepul = 0;
   let totalKgLangsung = 0;

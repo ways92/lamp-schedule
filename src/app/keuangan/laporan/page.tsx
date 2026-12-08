@@ -83,7 +83,8 @@ function TabelTransaksiLaporan({
 
 export default async function LaporanCetakPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const activeBulan = params.bulan || dayjs().format("YYYY-MM");
+  // ?bulan= yang tidak berformat YYYY-MM (mis. diketik manual) jatuh ke bulan ini, bukan error 500
+  const activeBulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.bulan ?? "") ? params.bulan! : dayjs().format("YYYY-MM");
   const namaBulan = dayjs(activeBulan).locale("id").format("MMMM YYYY");
 
   const [summary, hppRes, saluranRes, transaksiRes] = await Promise.all([
@@ -105,7 +106,7 @@ export default async function LaporanCetakPage({ searchParams }: PageProps) {
 
   return (
     <ConfigProvider theme={temaKeuangan}>
-      <div className="keuangan-ui laporan-root min-h-screen bg-[#f4f1ec] text-stone-900">
+      <div className="finance-ui laporan-root min-h-screen bg-[#f4f1ec] text-stone-900">
         <style>{`
           .laporan-tabel { width: 100%; border-collapse: collapse; font-size: 13px; }
           .laporan-tabel th { text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #78716c; padding: 8px 10px; border-bottom: 1px solid #d6d3d1; }

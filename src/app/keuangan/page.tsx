@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/id";
 import { ConfigProvider } from "antd";
 import idID from "antd/es/locale/id_ID";
-import { getSummaryKeuangan, getTransaksi } from "@/lib/actions/keuangan";
+import { getSummaryKeuangan, getTransaksi, getTrenLaba } from "@/lib/actions/keuangan";
 import { generateInsight } from "@/lib/kalkulasi/insight";
 import { hitungPrediksi } from "@/lib/kalkulasi/prediksi";
 import HeaderKeuangan from "@/components/keuangan/HeaderKeuangan";
@@ -23,35 +23,28 @@ interface PageProps {
 
 export default async function KeuanganDashboardPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const activeBulan = params.bulan || dayjs().format("YYYY-MM");
+  // ?bulan= yang tidak berformat YYYY-MM (mis. diketik manual) jatuh ke bulan ini, bukan error 500
+  const activeBulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.bulan ?? "") ? params.bulan! : dayjs().format("YYYY-MM");
 
-  // Fetch all required data in parallel on the server
-  const [summary, insights, prediksi, transaksiRes] = await Promise.all([
+  // Semua data diambil sekaligus; tren 12 bulan cukup satu query (bukan 12 × ringkasan)
+  const [summary, insights, prediksi, transaksiRes, tren] = await Promise.all([
     getSummaryKeuangan(activeBulan),
     generateInsight(activeBulan),
     hitungPrediksi(activeBulan),
     getTransaksi({ bulan: activeBulan, limit: 10 }),
+    getTrenLaba(activeBulan, 12),
   ]);
 
-  // Hitung tren laba bersih 12 bulan terakhir secara paralel untuk performa maksimal
-  const trendMonths = Array.from({ length: 12 }, (_, i) =>
-    dayjs(activeBulan).subtract(11 - i, "month").format("YYYY-MM")
-  );
-
-  const trendSummaries = await Promise.all(
-    trendMonths.map((m) => getSummaryKeuangan(m))
-  );
-
-  const trendData = trendMonths.map((m, idx) => ({
-    key: m,
-    bulan: dayjs(m).locale("id").format("MMM"),
-    laba: trendSummaries[idx].labaBersih,
+  const trendData = tren.map((t) => ({
+    key: t.bulan,
+    bulan: dayjs(t.bulan).locale("id").format("MMM"),
+    laba: t.laba,
   }));
 
-  // trendMonths[10] = bulan sebelum bulan aktif
-  const bulanLalu = trendSummaries[10];
+  // tren[10] = bulan sebelum bulan aktif
+  const bulanLalu = { totalPemasukan: tren[10].pemasukan, totalPengeluaran: tren[10].pengeluaran, labaBersih: tren[10].laba };
   const namaBulan = dayjs(activeBulan).locale("id").format("MMMM YYYY");
-  const namaBulanLalu = dayjs(trendMonths[10]).locale("id").format("MMMM");
+  const namaBulanLalu = dayjs(tren[10].bulan).locale("id").format("MMMM");
 
   // Serialisasi data untuk Client Components
   const serializedSummary = {
@@ -89,7 +82,7 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
   }));
 
   return (
-    <div className="keuangan-ui min-h-screen bg-[#f4f1ec] text-stone-900">
+    <div className="finance-ui min-h-screen bg-[#f4f1ec] text-stone-900">
       <ConfigProvider
         locale={idID}
         theme={temaKeuangan}
@@ -116,12 +109,12 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
               </div>
             </div>
 
-            <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-5 sm:p-6" style={{ ["--d" as string]: "300ms" }}>
+            <section className="anim-rise rounded-3xl bg-white border border-stone-200 p-5 sm:p-6" style={{ ["--d" as string]: "300ms" }}>
               <h3 className="m-0 mb-4 text-base font-bold text-stone-900">Catatan bulan ini</h3>
               <PanelInsight insights={serializedInsights} />
             </section>
 
-            <section className="anim-naik rounded-3xl bg-white border border-stone-200 p-3 sm:p-6" style={{ ["--d" as string]: "360ms" }}>
+            <section className="anim-rise rounded-3xl bg-white border border-stone-200 p-3 sm:p-6" style={{ ["--d" as string]: "360ms" }}>
               <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-4 px-2 pt-2 sm:p-0">
                 <div>
                   <h3 className="text-base font-bold text-stone-900 m-0">Transaksi terbaru</h3>

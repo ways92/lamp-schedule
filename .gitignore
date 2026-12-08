@@ -10,11 +10,13 @@
 !.yarn/releases
 !.yarn/versions
 
-# prisma
-/prisma/migrations
-
 # testing
 /coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
 
 # next.js
 /.next/
@@ -24,39 +26,32 @@
 /build
 /dist
 
-# misc
+# OS files
 .DS_Store
-.DS_Store?
 ._*
-Thumds.db
+Thumbs.db
 desktop.ini
+
+# certificates & private keys
 *.pem
 *.key
 *.crt
 
-# debug
+# logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-*.log
 
-# env files (STRICT - Don't commit real secrets)
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-# Selalu amankan file cadangan env jika ada
-.env*.local
-
-# Masukkan ke daftar pengecualian jika ingin men-share contoh struktur env
+# env files (semua diabaikan, kecuali contoh)
+.env*
 !.env.example
 
 # vercel
 .vercel
 
-# IDEs and Editors
+# IDEs and editors
 .vscode/
 .idea/
 *.suo
@@ -70,8 +65,13 @@ yarn-error.log*
 next-env.d.ts
 
 # gemini
+GEMINI.md
 gemini.md
 .gemini/
 
-# file sample
-files/
+# file sample (hanya folder di root)
+/files/
+# playwright
+/playwright/.auth
+/test-results
+/playwright-report

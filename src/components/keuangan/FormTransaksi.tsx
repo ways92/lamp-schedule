@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/validations/keuangan";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 import dayjs from "dayjs";
+import "@/config/dateConfig"; // dayjs berbahasa Indonesia: tanggal yang diketik ("10 Januari 2001") bisa dibaca
 
 const { TextArea } = Input;
 
@@ -212,12 +213,19 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
         destroyOnHidden
         centered
         zIndex={100}
-        rootClassName="keuangan-ui"
+        rootClassName="finance-ui"
         width={520}
         styles={{ container: { padding: 0, overflow: "hidden" } }}
       >
         <div>
-          <form onSubmit={handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-5 text-stone-900">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            // Enter di kolom tanggal hanya mengonfirmasi tanggal (DatePicker sudah memprosesnya), jangan ikut menyimpan form
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.target as HTMLElement).closest(".ant-picker")) e.preventDefault();
+            }}
+            className="p-4 sm:p-6 space-y-5 text-stone-900"
+          >
             <div>
               <h2 className="m-0 text-xl font-black tracking-tight text-stone-900">
                 {initialData ? "Edit transaksi" : "Catat transaksi"}

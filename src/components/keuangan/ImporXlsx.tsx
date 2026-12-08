@@ -185,7 +185,7 @@ export default function ImporXlsx({ onSuccess }: { onSuccess: () => void }) {
         destroyOnHidden
         centered
         width={baris ? 1040 : 560}
-        rootClassName="keuangan-ui"
+        rootClassName="finance-ui"
         title={null}
       >
         <div className="space-y-5">

@@ -25,7 +25,7 @@ export default function PanelInsight({ insights }: PanelInsightProps) {
       {insights.map((item, idx) => {
         const g = GAYA[item.tipe] ?? GAYA.info;
         return (
-          <li key={idx} className="anim-naik flex gap-4 py-4 first:pt-0 last:pb-0" style={{ ["--d" as string]: `${300 + idx * 80}ms` }}>
+          <li key={idx} className="anim-rise flex gap-4 py-4 first:pt-0 last:pb-0" style={{ ["--d" as string]: `${300 + idx * 80}ms` }}>
             <span aria-hidden className={`w-1 shrink-0 rounded-full ${g.garis}`} />
             <div>
               <span className={`text-[11px] font-bold uppercase tracking-wider ${g.teks}`}>{g.label}</span>

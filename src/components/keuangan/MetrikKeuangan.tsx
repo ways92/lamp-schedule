@@ -50,7 +50,7 @@ export default function MetrikKeuangan({ summary, bulanLalu, namaBulan, namaBula
   ];
 
   return (
-    <section className="anim-naik rounded-3xl bg-stone-900 text-stone-100 p-5 sm:p-6 md:p-8 overflow-hidden relative">
+    <section className="anim-rise rounded-3xl bg-stone-900 text-stone-100 p-5 sm:p-6 md:p-8 overflow-hidden relative">
       {/* Biji buah naga: titik-titik halus sebagai tekstur */}
       <div
         aria-hidden
@@ -74,7 +74,7 @@ export default function MetrikKeuangan({ summary, bulanLalu, namaBulan, namaBula
         <div className="mt-6">
           <div className="h-3 rounded-full bg-green-600/90 overflow-hidden flex" role="img"
             aria-label={`Pengeluaran ${porsiKeluar.toFixed(0)}% dari pemasukan`}>
-            <div className="anim-tumbuh-x h-full bg-pink-500" style={{ width: `${Math.min(porsiKeluar, 100)}%`, ["--d" as string]: "200ms" }} />
+            <div className="anim-grow-x h-full bg-pink-500" style={{ width: `${Math.min(porsiKeluar, 100)}%`, ["--d" as string]: "200ms" }} />
           </div>
           <p className="text-xs text-stone-400 mt-2 mb-0">
             {summary.totalPemasukan === 0 && summary.totalPengeluaran === 0
@@ -87,7 +87,7 @@ export default function MetrikKeuangan({ summary, bulanLalu, namaBulan, namaBula
 
         <dl className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-4 gap-px mt-6 rounded-2xl overflow-hidden bg-stone-700/60">
           {baris.map((b, i) => (
-            <div key={b.label} className="anim-naik bg-stone-900 p-4 min-w-0" style={{ ["--d" as string]: `${150 + i * 70}ms` }}>
+            <div key={b.label} className="anim-rise bg-stone-900 p-4 min-w-0" style={{ ["--d" as string]: `${150 + i * 70}ms` }}>
               <dt className="flex items-center gap-2 text-xs text-stone-400">
                 <span className={`w-2 h-2 rounded-full ${b.warna}`} />
                 {b.label}
