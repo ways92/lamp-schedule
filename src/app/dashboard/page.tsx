@@ -33,6 +33,11 @@ const WalletIcon = () => (
     <circle cx="16.5" cy="13.5" r="1.2" fill="currentColor" stroke="none" />
   </svg>
 );
+const BookIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6" aria-hidden>
+    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5ZM4 21a2 2 0 0 1 2-2h13v2H6" />
+  </svg>
+);
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden>
     <path d="M5 12h14M13 6l6 6-6 6" />
@@ -176,13 +181,28 @@ export default async function Dashboard() {
                 <p className="mt-2 mb-0 text-stone-500 text-sm leading-relaxed max-w-md">
                   Catat arus kas kebun, pantau laba-rugi bersih, HPP, dan BEP, serta lihat prediksi arus kas bulan depan secara otomatis.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-2 text-xs text-stone-700">
-                  <span className="rounded-full bg-stone-100 px-3 py-1">Buku transaksi</span>
-                  <span className="rounded-full bg-stone-100 px-3 py-1">HPP & BEP</span>
-                  <span className="rounded-full bg-stone-100 px-3 py-1">Prediksi</span>
-                </div>
                 <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-stone-900">
                   Buka keuangan <Arrow />
+                </span>
+              </div>
+            </Link>
+
+            {/* Kartu lebar: panduan budidaya */}
+            <Link
+              href="/panduan"
+              className="group relative overflow-hidden rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 md:col-span-2 transition-all duration-300 hover:-translate-y-1 hover:border-stone-900 hover:shadow-[0_20px_40px_-24px_rgba(28,25,23,0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-pink-300/30 blur-3xl transition-opacity group-hover:opacity-100 opacity-70" />
+              <div className="relative">
+                <div className="w-12 h-12 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center ring-1 ring-pink-200">
+                  <BookIcon />
+                </div>
+                <h3 className="mt-6 mb-0 text-2xl font-black tracking-tight text-stone-900">Panduan Budidaya</h3>
+                <p className="mt-2 mb-0 text-stone-500 text-sm leading-relaxed max-w-2xl">
+                  Rangkuman jurnal riset buah naga terbaru dari seluruh dunia, dalam Bahasa Indonesia atau English.
+                </p>
+                <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-stone-900">
+                  Buka panduan <Arrow />
                 </span>
               </div>
             </Link>
