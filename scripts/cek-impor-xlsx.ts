@@ -1,7 +1,7 @@
 // Self-check parser impor Excel. Jalankan: npx tsx scripts/cek-impor-xlsx.ts
 import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
-import { bacaXlsxTransaksi, parseRupiah, parseTanggal, tebakKategori, tulisXlsxTransaksi, kunciTransaksi } from "../src/lib/impor/xlsxTransaksi";
+import { bacaXlsxTransaksi, parseRupiah, parseTanggal, tebakKategori, tulisXlsxTransaksi, kunciTransaksi } from "../src/lib/keuangan/impor/xlsxTransaksi";
 
 async function main() {
   // parseRupiah

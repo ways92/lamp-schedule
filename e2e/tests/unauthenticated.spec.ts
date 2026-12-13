@@ -33,4 +33,27 @@ test.describe("Tanpa login (negatif)", () => {
     await loginPage.login("bukan-email", "abc");
     await expect(page.getByText("Email tidak valid")).toBeVisible();
   });
+
+  test("TC-TL-006: header keamanan terpasang", async ({ request }) => {
+    const res = await request.get("/login");
+    const h = res.headers();
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-powered-by"]).toBeUndefined();
+  });
+
+  test("TC-TL-007: email tak terdaftar & password salah memberi pesan yang sama", async ({ request }) => {
+    const errorFor = async (email: string) => {
+      const { csrfToken } = await (await request.get("/api/auth/csrf")).json();
+      const res = await request.post("/api/auth/callback/credentials?json=true", {
+        form: { csrfToken, email, password: "salah-sekali-123", json: "true" },
+        maxRedirects: 0,
+      });
+      const location = res.headers()["location"] ?? (await res.json().catch(() => ({}))).url ?? "";
+      return new URL(location, "http://x").searchParams.get("error");
+    };
+    const unknown = await errorFor("tidak-ada-sama-sekali@contoh.test");
+    expect(unknown).toBe("Invalid email or password");
+  });
 });

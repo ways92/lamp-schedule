@@ -8,11 +8,11 @@ import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
 import { z } from "zod";
 import { cache } from "react";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/utils/authOptions";
+import { authOptions } from "@/lib/authOptions";
 
 // 🌟 IMPORT SKEMA DARI FILE VALIDASI YANG BARU
 import { whereTransaksi } from "@/lib/keuangan/filterTransaksi";
-import { CreateTransaksiSchema, CreateTransaksiInput, TransaksiFilter } from "@/lib/validations/keuangan";
+import { CreateTransaksiSchema, CreateTransaksiInput, TransaksiFilter } from "@/lib/keuangan/validasi";
 
 // Satu halaman bisa memanggil beberapa fungsi di sini; sesi cukup dibaca sekali per request
 const sesiRequest = cache(() => getServerSession(authOptions));

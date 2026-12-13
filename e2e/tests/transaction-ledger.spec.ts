@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { test, expect } from "../fixtures";
-import { bacaXlsxTransaksi, tulisXlsxTransaksi } from "../../src/lib/impor/xlsxTransaksi";
+import { bacaXlsxTransaksi, tulisXlsxTransaksi } from "../../src/lib/keuangan/impor/xlsxTransaksi";
 import {
   PREFIX, START_DATE, END_DATE, rupiah, testDate,
   createTransaction, cleanupTestData, assertTestWindowSafe, guardBulkDelete,

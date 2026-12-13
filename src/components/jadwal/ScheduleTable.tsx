@@ -12,7 +12,7 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import ColumnGroup from 'antd/es/table/ColumnGroup';
 import Column from 'antd/es/table/Column';
-import { alignCenterFormat } from '@/utils/ComponentUtils';
+const alignCenterFormat = (text: string) => <span style={{ textAlign: 'center', display: 'block' }}>{text}</span>;
 import toast from 'react-hot-toast';
 
 dayjs.extend(utc);

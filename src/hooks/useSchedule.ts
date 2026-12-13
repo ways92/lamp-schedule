@@ -31,7 +31,7 @@ export const useSchedule = () => {
         } ) );
         setSchedule(formattedSchedules);
     } catch (error) {
-      toast.error("Gagal memuat jadwal, silahkan coba lagi.");
+      toast.error("Gagal memuat jadwal, silahkan coba lagi.", { id: "gagal-memuat-jadwal" });
     } finally {
       setLoading(false);
     }
@@ -40,6 +40,8 @@ export const useSchedule = () => {
   useEffect(() => {
     fetchSchedules(true);
   }, [fetchSchedules]);
+
+  const refresh = useCallback(() => fetchSchedules(false), [fetchSchedules]);
 
   const filterByYear = (scheduleList: Schedule[], year: number | null) => {
     if (!year) return scheduleList;
@@ -102,5 +104,6 @@ export const useSchedule = () => {
     cancelEdit,
     searchYear,
     setSearchYear,
+    refresh,
   };
 };

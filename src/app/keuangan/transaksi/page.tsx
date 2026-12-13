@@ -13,7 +13,7 @@ import FormTransaksi from "@/components/keuangan/FormTransaksi";
 import ImporXlsx from "@/components/keuangan/ImporXlsx";
 import { formatIDR } from "@/components/keuangan/MetrikKeuangan";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
-import SkeletonLoading from "@/components/SkeletonLoading";
+import SkeletonLoading from "@/components/ui/SkeletonLoading";
 import { temaKeuangan } from "@/components/keuangan/temaKeuangan";
 
 const { RangePicker } = DatePicker;

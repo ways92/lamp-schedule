@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { formatIDR } from "./MetrikKeuangan";
 
-// Angka rupiah yang "berjalan" dari 0 ke nilai akhir saat halaman dibuka.
-export default function AngkaBerjalan({ nilai }: { nilai: number }) {
+// Angka yang "berjalan" dari 0 ke nilai akhir saat halaman dibuka (default: format rupiah).
+export default function AngkaBerjalan({ nilai, format = formatIDR }: { nilai: number; format?: (n: number) => string }) {
   const [tampil, setTampil] = useState(nilai);
 
   useEffect(() => {
@@ -20,5 +20,5 @@ export default function AngkaBerjalan({ nilai }: { nilai: number }) {
     return () => cancelAnimationFrame(frame);
   }, [nilai]);
 
-  return <>{formatIDR(Math.round(tampil))}</>;
+  return <>{format(Math.round(tampil))}</>;
 }

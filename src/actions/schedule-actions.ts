@@ -5,7 +5,8 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import timezone from 'dayjs/plugin/timezone';
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/utils/authOptions";
+import { authOptions } from "@/lib/authOptions";
+import { broadcastScheduleChanged } from "@/lib/jadwal/realtime";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -40,7 +41,8 @@ export const getSchedules = async () => {
 export async function addSchedule(startLive: string) {
   const session = await getServerSession( authOptions );
   if ( !session?.user ) throw new Error( "Unauthorized" );
-  
+  if ( !dayjs(startLive).isValid() ) throw new Error( "Tanggal tidak valid" );
+
   const startDateWIB = dayjs.tz(startLive, "Asia/Jakarta");
   const endLiveWIB = startDateWIB.add(19, "days");
   const startOffWIB = endLiveWIB.add(1, "day");
@@ -60,6 +62,7 @@ export async function addSchedule(startLive: string) {
       authorId: session.user.id
     },
   });
+  await broadcastScheduleChanged(session.user.id);
 }
 
 
@@ -68,7 +71,10 @@ export async function deleteSchedule(id: string) {
   const session = await getServerSession( authOptions );
   if ( !session?.user ) throw new Error( "Unauthorized" );
 
-  await prisma.schedule.delete({ where: { id } });
+  // Filter authorId: user hanya bisa menghapus jadwal miliknya sendiri, meski tahu id jadwal orang lain.
+  const { count } = await prisma.schedule.deleteMany({ where: { id, authorId: session.user.id } });
+  if (count === 0) throw new Error("Jadwal tidak ditemukan");
+  await broadcastScheduleChanged(session.user.id);
 }
 
 
@@ -76,6 +82,7 @@ export async function deleteSchedule(id: string) {
 export async function updateSchedule(id: string, startLive: string) {
   const session = await getServerSession( authOptions );
   if ( !session?.user ) throw new Error( "Unauthorized" );
+  if ( !dayjs(startLive).isValid() ) throw new Error( "Tanggal tidak valid" );
 
   const startDateUTC = dayjs.utc(startLive);
   const startDateWIB = startDateUTC.tz('Asia/Jakarta');
@@ -83,8 +90,9 @@ export async function updateSchedule(id: string, startLive: string) {
   const startOff = endLive.add(1, 'day').utc();
   const endOff = startOff.add(9, 'days').utc();
 
-  await prisma.schedule.update({
-    where: { id },
+  // Filter authorId: user hanya bisa mengubah jadwal miliknya sendiri.
+  const { count } = await prisma.schedule.updateMany({
+    where: { id, authorId: session.user.id },
     data: {
       startLive: startDateWIB.toDate(),
       endLive: endLive.toDate(),
@@ -92,5 +100,7 @@ export async function updateSchedule(id: string, startLive: string) {
       endOff: endOff.toDate(),
     },
   });
+  if (count === 0) throw new Error("Jadwal tidak ditemukan");
+  await broadcastScheduleChanged(session.user.id);
 }
 

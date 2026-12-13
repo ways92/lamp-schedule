@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import dayjs from "dayjs";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
-import { authOptions } from "@/utils/authOptions";
+import { authOptions } from "@/lib/authOptions";
 import { prisma } from "@/lib/prisma";
 import { whereTransaksi, akunDariParam } from "@/lib/keuangan/filterTransaksi";
-import { tulisXlsxTransaksi } from "@/lib/impor/xlsxTransaksi";
+import { tulisXlsxTransaksi } from "@/lib/keuangan/impor/xlsxTransaksi";
 
 const MAKS_BARIS = 20000;
 
@@ -43,6 +43,7 @@ export async function GET(req: Request) {
       },
     });
   } catch (error) {
-    return NextResponse.json({ error: `Gagal membuat file: ${(error as Error).message}` }, { status: 500 });
+    console.error(error); // detail hanya di log server, jangan dikirim ke browser
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi nanti." }, { status: 500 });
   }
 }

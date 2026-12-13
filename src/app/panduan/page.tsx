@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { getLatestJournals, type Journal } from "@/lib/journals";
-import { translateAll, type Lang } from "@/lib/translate";
+import { getLatestJournals, type Journal } from "@/lib/panduan/journals";
+import { translateAll, type Lang } from "@/lib/panduan/translate";
 
 export const metadata = { title: "Panduan Budidaya Buah Naga" };
 

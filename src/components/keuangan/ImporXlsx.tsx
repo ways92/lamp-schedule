@@ -7,7 +7,7 @@ import { toast } from "react-hot-toast";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
 import { KategoriTransaksi, TipeTransaksi } from "@prisma/client";
-import { OPSI_KATEGORI } from "@/lib/validations/keuangan";
+import { OPSI_KATEGORI } from "@/lib/keuangan/validasi";
 import { formatIDR } from "./MetrikKeuangan";
 
 interface BarisPratinjau {

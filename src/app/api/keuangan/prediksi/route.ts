@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/utils/authOptions";
-import { hitungPrediksi } from "@/lib/kalkulasi/prediksi";
+import { authOptions } from "@/lib/authOptions";
+import { hitungPrediksi } from "@/lib/keuangan/kalkulasi/prediksi";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -20,6 +20,7 @@ export async function GET(req: Request) {
     const prediksi = await hitungPrediksi(bulan);
     return NextResponse.json(prediksi);
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    console.error(error); // detail hanya di log server, jangan dikirim ke browser
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi nanti." }, { status: 500 });
   }
 }

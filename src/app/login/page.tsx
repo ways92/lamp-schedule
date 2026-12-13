@@ -1,7 +1,7 @@
 "use client";
 import { useSession } from "next-auth/react";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import LoginForm from "@/components/LoginForm";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import LoginForm from "@/components/auth/LoginForm";
 
 export default function LoginPage() {
   const { status } = useSession();

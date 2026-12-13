@@ -27,16 +27,14 @@ export const authOptions: NextAuthOptions = {
           where: { email: credentials.email },
         });
 
-        if (!user) {
-          throw new Error("User not found");
+        // Pesan sama untuk email tak terdaftar & password salah, agar penyerang tidak bisa menebak email yang terdaftar.
+        const isValid = user ? await bcrypt.compare(credentials.password, user.password) : false;
+        if (!user || !isValid) {
+          throw new Error("Invalid email or password");
         }
 
-        const isValid = await bcrypt.compare(credentials.password, user.password);
-        if (!isValid) {
-          throw new Error("Invalid password");
-        }
-
-        return user;
+        // Jangan sertakan hash password di objek user yang diteruskan ke NextAuth.
+        return { id: user.id, name: user.name, email: user.email };
       },
     }),
   ],

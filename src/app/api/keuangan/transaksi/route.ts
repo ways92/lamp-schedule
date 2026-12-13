@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/utils/authOptions";
-import { getTransaksi, createTransaksi, updateTransaksi } from "@/lib/actions/keuangan";
+import { authOptions } from "@/lib/authOptions";
+import { getTransaksi, createTransaksi, updateTransaksi } from "@/actions/keuangan-actions";
 import { TipeTransaksi, KategoriTransaksi } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -55,7 +55,8 @@ export async function GET(req: Request) {
     const totalPages = Math.ceil(total / limit);
     return NextResponse.json({ data, total, page, totalPages, ringkasan });
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    console.error(error); // detail hanya di log server, jangan dikirim ke browser
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi nanti." }, { status: 500 });
   }
 }
 
@@ -115,6 +116,7 @@ export async function DELETE(req: Request) {
     });
     return NextResponse.json({ dihapus: count, dilewati: parsed.data.ids.length - count });
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    console.error(error); // detail hanya di log server, jangan dikirim ke browser
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi nanti." }, { status: 500 });
   }
 }

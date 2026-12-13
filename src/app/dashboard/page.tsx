@@ -3,12 +3,12 @@ import Link from "next/link";
 import Image from "next/image";
 import dayjs from "dayjs";
 import { getServerSession } from "next-auth";
-import LogoutButton from "@/components/LogoutButton";
+import LogoutButton from "@/components/auth/LogoutButton";
 import { formatIDR } from "@/components/keuangan/MetrikKeuangan";
-import { authOptions } from "@/utils/authOptions";
+import { authOptions } from "@/lib/authOptions";
 import { getSchedules } from "@/actions/schedule-actions";
-import { getSummaryKeuangan } from "@/lib/actions/keuangan";
-import { getLampStatus, type LampStatus } from "@/lib/lampStatus";
+import { getSummaryKeuangan } from "@/actions/keuangan-actions";
+import { getLampStatus, type LampStatus } from "@/lib/jadwal/lampStatus";
 
 const TZ = "Asia/Jakarta";
 const fmtDate = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("id-ID", { timeZone: TZ, ...opts });

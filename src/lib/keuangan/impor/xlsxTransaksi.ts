@@ -2,7 +2,7 @@
 // Murni (tanpa database) supaya bisa dites: lihat scripts/cek-impor-xlsx.ts.
 import ExcelJS from "exceljs";
 import { KategoriTransaksi, TipeTransaksi } from "@prisma/client";
-import { OPSI_KATEGORI, kodeTransaksi } from "@/lib/validations/keuangan";
+import { OPSI_KATEGORI, kodeTransaksi } from "@/lib/keuangan/validasi";
 
 export interface BarisImpor {
   baris: number; // nomor baris di Excel

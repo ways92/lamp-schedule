@@ -8,9 +8,9 @@ import dayjs from "dayjs";
 import { formatIDR } from "./MetrikKeuangan";
 
 // 🌟 1. IMPORT SERVER ACTION DI SINI SECARA STATIS
-import { deleteTransaksi } from "@/lib/actions/keuangan";
+import { deleteTransaksi } from "@/actions/keuangan-actions";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
-import { kodeTransaksi } from "@/lib/validations/keuangan";
+import { kodeTransaksi } from "@/lib/keuangan/validasi";
 
 interface Transaksi {
   id: string;

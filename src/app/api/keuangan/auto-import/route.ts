@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/utils/authOptions";
-import { autoImportDariJurnal } from "@/lib/actions/keuangan";
+import { authOptions } from "@/lib/authOptions";
+import { autoImportDariJurnal } from "@/actions/keuangan-actions";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
     const result = await autoImportDariJurnal(bulan);
     return NextResponse.json(result);
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    console.error(error); // detail hanya di log server, jangan dikirim ke browser
+    return NextResponse.json({ error: "Terjadi kesalahan di server. Coba lagi nanti." }, { status: 500 });
   }
 }

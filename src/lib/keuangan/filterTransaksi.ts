@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import type { Prisma } from "@prisma/client";
-import type { TransaksiFilter } from "@/lib/validations/keuangan";
+import type { TransaksiFilter } from "@/lib/keuangan/validasi";
 
 // Satu sumber filter untuk daftar transaksi dan "pilih semua sesuai filter" (bulk delete).
 const AKUN_VALID = ["CASH", "DEBIT", "KOSONG"] as const;

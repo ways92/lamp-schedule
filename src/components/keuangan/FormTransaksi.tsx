@@ -6,7 +6,7 @@ import { toast } from "react-hot-toast";
 import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/validations/keuangan";
+import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/keuangan/validasi";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 import dayjs from "dayjs";
 import "@/config/dateConfig"; // dayjs berbahasa Indonesia: tanggal yang diketik ("10 Januari 2001") bisa dibaca

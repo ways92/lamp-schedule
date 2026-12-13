@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getJournal } from "@/lib/journals";
-import { translateAll, type Lang } from "@/lib/translate";
+import { getJournal } from "@/lib/panduan/journals";
+import { translateAll, type Lang } from "@/lib/panduan/translate";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ bahasa?: string }> };
 

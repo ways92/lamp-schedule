@@ -17,7 +17,11 @@ export default function RegisterPage() {
   async function onFinish(values: any) {
     setLoading(true);
     try {
-      await registerUser(values.name, values.email, values.password);
+      const { error } = await registerUser(values.name, values.email, values.password);
+      if (error) {
+        message.error(error);
+        return;
+      }
       message.success("Pendaftaran berhasil! Silakan login.");
       router.push("/login");
     } catch (err: any) {
@@ -80,7 +84,7 @@ export default function RegisterPage() {
               name="password"
               rules={[
                 { required: true, message: 'Kata sandi wajib diisi' },
-                { min: 6, message: 'Kata sandi minimal 6 karakter' }
+                { min: 8, message: 'Kata sandi minimal 8 karakter' }
               ]}
             >
               <Input.Password prefix={<LockOutlined className="text-gray-400" />} placeholder="Kata Sandi" />

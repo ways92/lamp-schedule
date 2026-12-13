@@ -71,7 +71,3 @@ gemini.md
 
 # file sample (hanya folder di root)
 /files/
-# playwright
-/playwright/.auth
-/test-results
-/playwright-report

@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures";
-import { abstractSnippet, summarizeAbstract } from "../../src/lib/journals";
+import { abstractSnippet, summarizeAbstract } from "../../src/lib/panduan/journals";
 
 // Halaman Panduan Budidaya (/panduan). ID test case: TC-PB-xxx
 

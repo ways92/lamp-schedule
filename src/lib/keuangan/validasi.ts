@@ -1,4 +1,4 @@
-// src/lib/validations/keuangan.ts
+// src/lib/keuangan/validasi.ts
 import { z } from "zod";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 

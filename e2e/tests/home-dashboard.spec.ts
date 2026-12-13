@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures";
-import { getLampStatus } from "../../src/lib/lampStatus";
+import { getLampStatus } from "../../src/lib/jadwal/lampStatus";
 
 // Halaman depan (/dashboard). ID test case: TC-HD-xxx
 

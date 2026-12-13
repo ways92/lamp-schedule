@@ -1,8 +1,8 @@
-import Provider from "@/components/SessionProvider";
+import Provider from "@/components/auth/SessionProvider";
 import { Toaster } from "react-hot-toast";
 import type { Metadata } from "next";
 import "./globals.css";
-import AutoLogout from "./autoLogout";
+import AutoLogout from "@/components/auth/AutoLogout";
 
 export const metadata: Metadata = {
   title: "Lamp Schedule",

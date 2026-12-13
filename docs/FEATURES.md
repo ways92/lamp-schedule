@@ -31,7 +31,7 @@ Env wajib: `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
 
 | Route | File | Jenis | Isi |
 |---|---|---|---|
-| `/` | `src/app/page.tsx` | — | Kosong (kode lama dikomentari). Tidak dipakai |
+| `/` | `src/app/page.tsx` | server | Redirect ke `/dashboard` |
 | `/login` | `src/app/login/page.tsx` | client | Form login |
 | `/register` | `src/app/register/page.tsx` | client | Form daftar |
 | `/dashboard` | `src/app/dashboard/page.tsx` | client | Menu kartu → `/lamp-schedule` dan `/keuangan`, tombol logout |
@@ -68,7 +68,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 
 ## 3. Autentikasi & Sesi
 
-**File:** `src/utils/authOptions.ts`, `src/middleware.ts`, `src/app/autoLogout.tsx`, `src/components/LoginForm.tsx`, `src/components/LogoutButton.tsx`, `src/components/SessionProvider.tsx`, `src/actions/auth-actions.ts`, `src/types/next-auth.d.ts`.
+**File:** `src/lib/authOptions.ts`, `src/middleware.ts`, `src/components/auth/AutoLogout.tsx`, `src/components/auth/LoginForm.tsx`, `src/components/auth/LogoutButton.tsx`, `src/components/auth/SessionProvider.tsx`, `src/actions/auth-actions.ts`, `src/types/next-auth.d.ts`.
 
 ### Registrasi
 - Field: nama (wajib), email (wajib, format email), password (min **6** karakter) — validasi antd di `register/page.tsx`.
@@ -92,7 +92,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 - Catatan: matcher **juga** mencakup `/api/keuangan/*` dan `/api/upload`, jadi request tanpa token di-redirect (HTML), bukan `401` JSON.
 - Aset di `public/` selain folder `images/` dan `favicon.ico` (misal `favicon-dragon.png`) ikut kena middleware.
 
-### Auto-logout (`autoLogout.tsx`, dipasang di root layout)
+### Auto-logout (`src/components/auth/AutoLogout.tsx`, dipasang di root layout)
 - Status `unauthenticated` di halaman selain login/register → `router.push("/login")`.
 - Memasang timer sampai `session.expires`; saat habis → toast "Sesi telah berakhir", 3 detik kemudian `signOut`.
 
@@ -105,7 +105,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 
 ### 4.1 Jadwal Lampu Buah Naga (`/lamp-schedule`)
 
-**File:** `src/app/lamp-schedule/page.tsx`, `src/hooks/useSchedule.ts`, `src/actions/schedule-actions.ts`, `src/components/ScheduleForm.tsx`, `src/components/ScheduleTable.tsx`, `src/types/schedule.ts`, `src/config/dateConfig.ts`, `src/utils/dateUtils.ts`, `src/utils/ComponentUtils.tsx`.
+**File:** `src/app/lamp-schedule/page.tsx`, `src/hooks/useSchedule.ts`, `src/actions/schedule-actions.ts`, `src/components/jadwal/ScheduleForm.tsx`, `src/components/jadwal/ScheduleTable.tsx`, `src/types/schedule.ts`, `src/config/dateConfig.ts`, `src/lib/jadwal/scheduleDates.ts`.
 
 **Model:** `Schedule { startLive, endLive, startOff, endOff (Timestamptz), authorId → User }`.
 
@@ -117,7 +117,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 | Istirahat (10 hari) | `startOff = endLive + 1 hari`, `endOff = startOff + 9 hari` | ya |
 | Perkiraan panen | `startLive + 50 hari` … `startLive + 55 hari` | **tidak**, dihitung saat render di `ScheduleTable` |
 
-Rumus yang sama ada di **tiga** tempat: `addSchedule`, `updateSchedule` (server) dan `generateScheduleDates` (`dateUtils.ts`, saat ini tidak dipakai). Ubah semuanya sekaligus.
+Rumus yang sama ada di **tiga** tempat: `addSchedule`, `updateSchedule` (server) dan `generateScheduleDates` (`src/lib/jadwal/scheduleDates.ts`, dipakai untuk pratinjau di `/jadwal-lampu`). Ubah semuanya sekaligus.
 
 **Alur:**
 - `useSchedule` memuat data via `getSchedules()` (hanya milik user login, urut `createdAt` asc), mengubah tanggal ke `Dayjs`, dan menyediakan `addNewSchedule`, `removeSchedule`, `startEdit`, `saveEdit`, `cancelEdit`. Setiap mutasi dibungkus `startTransition` lalu refetch tanpa skeleton.
@@ -127,14 +127,13 @@ Rumus yang sama ada di **tiga** tempat: `addSchedule`, `updateSchedule` (server)
 - Tampilan tanggal: `dayjs.utc(x).tz("Asia/Jakarta").format("dddd, DD MMMM YYYY")` (format `DATE_FORMAT`, locale `id`).
 - Tabel: tab per tahun (`startLive`), default tahun terbaru; paginasi 10, nomor urut lanjut antar halaman; kelompok kolom "Hidup (20 Hari)", "Istirahat (10 Hari)", "Perkiraan Panen (50-55 Hari)".
 - `useSchedule` juga punya `searchYear`/`setSearchYear` (filter tahun) yang **tidak dipakai** halaman; filter tahun yang aktif adalah tab di `ScheduleTable`.
-- `FinishTable.tsx` (tabel "selesai") ada tapi tidak dipakai di halaman mana pun.
 
 ### 4.2 Dashboard Menu (`/dashboard`)
 Halaman statis: logo, `LogoutButton`, dua kartu link ke `/lamp-schedule` dan `/keuangan`. Ada slot komentar untuk menu baru.
 
 ### 4.3 Dashboard Keuangan (`/keuangan`)
 
-**File:** `src/app/keuangan/page.tsx` + `src/components/keuangan/*`, `src/lib/actions/keuangan.ts`, `src/lib/kalkulasi/*`.
+**File:** `src/app/keuangan/page.tsx` + `src/components/keuangan/*`, `src/actions/keuangan-actions.ts`, `src/lib/kalkulasi/*`.
 
 Server component. Bulan aktif dari `?bulan=YYYY-MM`, default bulan ini. Data dimuat paralel:
 - `getSummaryKeuangan(bulan)`, `generateInsight(bulan)`, `hitungPrediksi(bulan)`, `getTransaksi({ bulan, limit: 10 })`.
@@ -160,7 +159,7 @@ Animasi masuk memakai kelas `anim-rise`, `anim-grow-x`, `anim-grow-y` di `global
 
 ### 4.4 Transaksi (`/keuangan/transaksi`)
 
-**File:** `src/app/keuangan/transaksi/page.tsx`, `src/components/keuangan/TabelTransaksi.tsx`, `src/components/keuangan/FormTransaksi.tsx`, `src/lib/validations/keuangan.ts`, API `transaksi/route.ts`.
+**File:** `src/app/keuangan/transaksi/page.tsx`, `src/components/keuangan/TabelTransaksi.tsx`, `src/components/keuangan/FormTransaksi.tsx`, `src/lib/keuangan/validasi.ts`, API `transaksi/route.ts`.
 
 **Model `Transaksi`:** `tanggal`, `tipe` (`PEMASUKAN`/`PENGELUARAN`), `kategori` (enum), `jumlahEkspektasi` (catatan, default 0), `jumlah` (aktual bank/kas), `keterangan?`, `idReferensi?`, `sumberAuto` (bool), `buktiUrl?`, `akun?` (enum `AkunTransaksi`: `CASH` tunai / `DEBIT` bank; `null` = transaksi lama, hasil auto-import jurnal, atau baris impor tanpa IN/OUT CASH/DEBIT).
 - Form: akun **wajib** dipilih (Kas / Bank), tanpa nilai bawaan. Transaksi lama dengan akun kosong harus dipilih saat diedit.
@@ -205,7 +204,7 @@ Animasi masuk memakai kelas `anim-rise`, `anim-grow-x`, `anim-grow-y` di `global
 Server component, `?bulan=YYYY-MM`. Memuat `getSummaryKeuangan`, `hitungHPP`, `bandingkanSaluranJual`, `getTransaksi({ bulan, limit: 1000 })`.
 Isi (desain ulang Desember 2026): kop, 01 Ringkasan (pemasukan/pengeluaran/laba, pita arus kas, margin, HPP/kg, BEP), 02 Rincian pemasukan, 03 Rincian pengeluaran (urut kronologis, kolom kumulatif, baris total), 04 HPP (porsi per kategori + penyusutan + rumus HPP), 05 Saluran penjualan, 06 Catatan (garis kosong). Di layar tampil sebagai lembar A4 dengan toolbar (kembali ke `/keuangan?bulan=` yang sama). Tombol cetak ada di client component `TombolCetak` (`window.print()`); halaman tetap server component, jadi **jangan menaruh `onClick` langsung di halaman ini**. CSS cetak: `@page` A4 margin 2 cm, `.no-print` disembunyikan, `print-color-adjust: exact` agar batang warna ikut tercetak.
 
-**`hitungHPP(bulan)`** (`src/lib/kalkulasi/hpp.ts`):
+**`hitungHPP(bulan)`** (`src/lib/keuangan/kalkulasi/hpp.ts`):
 - `penyusutanBulanan = Σ nilaiPerolehan / (umurEkonomiThn × 12)` untuk semua `AsetKebun` (aset dengan umur ≤ 0 dilewati).
 - `hppPerKg = (totalPengeluaran + penyusutanBulanan) / totalPanenKg`.
 - `breakdown = [{ label, jumlah, persenDariTotal }]` per kategori pengeluaran.
@@ -216,7 +215,7 @@ Isi (desain ulang Desember 2026): kop, 01 Ringkasan (pemasukan/pengeluaran/laba,
 
 ### 4.6 Auto-Import dari Jurnal
 
-`autoImportDariJurnal(bulan)` (`src/lib/actions/keuangan.ts`), dipicu tombol di `HeaderKeuangan`:
+`autoImportDariJurnal(bulan)` (`src/actions/keuangan-actions.ts`), dipicu tombol di `HeaderKeuangan`:
 - Ambil `JurnalAktivitas` bulan itu dengan `tipe` ∈ `PEMUPUKAN`, `HAMA`, `PANEN`.
 - Lewati jurnal yang `id`-nya sudah ada sebagai `idReferensi` transaksi `sumberAuto` (idempoten).
 - `PEMUPUKAN` → pengeluaran `PUPUK`, `HAMA` → pengeluaran `PESTISIDA`, jumlah = `detailTeknis.harga`.
@@ -228,7 +227,7 @@ Isi (desain ulang Desember 2026): kop, 01 Ringkasan (pemasukan/pengeluaran/laba,
 
 ### 4.6b Impor dari Excel (Buku Transaksi)
 
-**File:** `src/lib/impor/xlsxTransaksi.ts` (parser murni, tanpa DB), `src/lib/impor/transaksiTerdaftar.ts` (cek duplikat, tanggal DB), `src/app/api/keuangan/impor/pratinjau/route.ts`, `src/app/api/keuangan/impor/route.ts`, `src/components/keuangan/ImporXlsx.tsx`. Library: `exceljs` (hanya di server).
+**File:** `src/lib/keuangan/impor/xlsxTransaksi.ts` (parser murni, tanpa DB), `src/lib/keuangan/impor/transaksiTerdaftar.ts` (cek duplikat, tanggal DB), `src/app/api/keuangan/impor/pratinjau/route.ts`, `src/app/api/keuangan/impor/route.ts`, `src/components/keuangan/ImporXlsx.tsx`. Library: `exceljs` (hanya di server).
 
 Alur: tombol **Impor Excel** → pilih `.xlsx` → server membaca dan mengembalikan pratinjau → pengguna mengoreksi kategori dan mencentang baris → simpan.
 
@@ -246,7 +245,7 @@ Aturan baca (format spreadsheet "Totalan"):
 
 ### 4.6c Ekspor ke Excel (Buku Transaksi)
 
-Tombol **Ekspor Excel** mengunduh `/api/keuangan/ekspor?<filter aktif>`. Ditulis oleh `tulisXlsxTransaksi` (`src/lib/impor/xlsxTransaksi.ts`) dengan format yang **sama dengan impor**, sehingga file bisa diedit lalu diimpor kembali:
+Tombol **Ekspor Excel** mengunduh `/api/keuangan/ekspor?<filter aktif>`. Ditulis oleh `tulisXlsxTransaksi` (`src/lib/keuangan/impor/xlsxTransaksi.ts`) dengan format yang **sama dengan impor**, sehingga file bisa diedit lalu diimpor kembali:
 - A1:D4: TIPE / MASUK / KELUAR / SISA SALDO (yg dipegang) untuk Tunai (Cash), Debit (Bank), Gabungan — rumus `SUMIF` nilai aktual atas `IN CASH`, `OUT DEBIT`, dst.
 - H1:K4: Expected / Actual / Selisih per Masuk/Keluar/Sisa, rumus `SUMIF` atas `IN*`/`OUT*`. Keduanya ikut berubah bila data diedit di Excel.
 - Baris 6: header `Tanggal | Deskripsi | Jumlah | Kategori | Balance Expected (Catatan) | Balance Actual (Bank/Kas) | Selisih (Variance) | Note | Kategori Kebun`. Kategori berisi `IN CASH`/`OUT DEBIT`/… (atau `IN`/`OUT` bila akun kosong), diwarnai seperti dropdown spreadsheet; Selisih berupa rumus; keterangan ditulis di Deskripsi.
@@ -260,7 +259,7 @@ Tombol **Ekspor Excel** mengunduh `/api/keuangan/ekspor?<filter aktif>`. Ditulis
 
 ### 4.8 Insight Otomatis (`generateInsight`)
 
-Aturan di `src/lib/kalkulasi/insight.ts`:
+Aturan di `src/lib/keuangan/kalkulasi/insight.ts`:
 1. **Pupuk naik** (warning): biaya `PUPUK` bulan ini > 120% rata-rata 2 bulan sebelumnya (hanya bila rata-rata > 0).
 2. **Margin** = (pemasukan − pengeluaran) / pemasukan: > 50% → success "Margin Sehat"; < 20% (dan pemasukan > 0) → warning "Margin Tipis".
 3. **Saluran jual** (info): bandingkan harga rata-rata/kg `CatatanPanen` yang `pembeli` mengandung "pengepul" vs "langsung" (case-insensitive); hanya bila keduanya ada.
@@ -268,7 +267,7 @@ Aturan di `src/lib/kalkulasi/insight.ts`:
 
 ### 4.9 Prediksi Bulan Depan (`hitungPrediksi`)
 
-Di `src/lib/kalkulasi/prediksi.ts`, dengan jendela histori = 3 bulan sebelum bulan target:
+Di `src/lib/keuangan/kalkulasi/prediksi.ts`, dengan jendela histori = 3 bulan sebelum bulan target:
 - Harga/kg = rata-rata `CatatanPanen.hargaPerKg` (default **12.000** bila kosong).
 - `estimasiPemasukan = Σ PrediksiPanen.estimasiKg bulan target × harga/kg`.
 - `estimasiPengeluaran = total pengeluaran 3 bulan / 3`.
@@ -301,10 +300,10 @@ Data keuangan (`Transaksi` dan model kebun lain) **tidak punya `userId`**: semua
 | Kalau mengubah… | Cek juga… |
 |---|---|
 | `authOptions` callback `jwt`/`session` | `session.user.id` di `schedule-actions.ts`, `next-auth.d.ts` |
-| Redirect / matcher di `middleware.ts` | `autoLogout.tsx`, `LoginForm` (redirect `/lamp-schedule`), semua `/api/*` |
+| Redirect / matcher di `middleware.ts` | `AutoLogout`, `LoginForm` (redirect `/lamp-schedule`), semua `/api/*` |
 | Rumus siklus jadwal | `addSchedule`, `updateSchedule`, `generateScheduleDates`, kolom panen +50/+55 di `ScheduleTable` |
-| Tipe `Schedule` / `ScheduleTableProps` | `useSchedule`, `ScheduleTable`, `FinishTable`, `ScheduleForm` |
-| `DATE_FORMAT` / locale dayjs | `ScheduleForm`, `ScheduleTable`, `FinishTable` |
+| Tipe `Schedule` / `ScheduleTableProps` | `useSchedule`, `ScheduleTable`, `ScheduleForm`, `/jadwal-lampu` |
+| `DATE_FORMAT` / locale dayjs | `ScheduleForm`, `ScheduleTable`, `/jadwal-lampu` |
 | Skema Prisma `Transaksi` | `CreateTransaksiSchema`, `createTransaksi`/`updateTransaksi`, `autoImportDariJurnal`, serialisasi di `keuangan/page.tsx`, interface `Transaksi` di `transaksi/page.tsx` dan `TabelTransaksi.tsx`, jalankan `prisma db push` + `prisma generate` |
 | Enum `KategoriTransaksi` | opsi di `FormTransaksi` **dan** `transaksi/page.tsx`, mapping auto-import, filter `"PUPUK"` di insight & prediksi |
 | `CreateTransaksiSchema` | Dipakai **client** (`FormTransaksi`, zodResolver) **dan** server (`createTransaksi`, `updateTransaksi`) |
@@ -335,12 +334,12 @@ Dicatat agar tidak dikira bug baru dan agar tidak "diperbaiki" setengah jalan.
 5. Opsi kategori saat filter "Semua Tipe" di `transaksi/page.tsx` tidak memuat `LAINNYA_MASUK` dan `LAINNYA_KELUAR`.
 6. `pageSize` awal 10, setelah Reset menjadi 20.
 7. `formatKategoriName` di `KalkulasiHPP` masih memakai `replace("_", " ")` (hanya underscore pertama); di tabel transaksi dan dashboard sudah `/_/g`.
-8. ~~Server action keuangan tanpa cek sesi~~ — sudah diperbaiki: setiap fungsi yang diekspor di `src/lib/actions/keuangan.ts` memanggil `wajibLogin()` lebih dulu. **Fungsi baru di file itu wajib melakukan hal yang sama.**
+8. ~~Server action keuangan tanpa cek sesi~~ — sudah diperbaiki: setiap fungsi yang diekspor di `src/actions/keuangan-actions.ts` memanggil `wajibLogin()` lebih dulu. **Fungsi baru di file itu wajib melakukan hal yang sama.**
 9. **Kepemilikan jadwal:** `deleteSchedule` dan `updateSchedule` cek login tapi tidak cek `authorId`, sehingga user bisa menghapus/mengubah jadwal user lain bila tahu id-nya.
 10. `updateSchedule` memakai `dayjs.utc` lalu `tz`, sedangkan `addSchedule` memakai `dayjs.tz` langsung. Hasilnya sama untuk input jam 12 siang dari UI; hati-hati bila format input berubah.
 11. Upload struk masih mock (§4.7).
 12. Data keuangan dipakai bersama oleh semua user (§5).
-13. `autoLogout` dan `LogoutButton` memanggil `signOut` lalu `router.push` — ada redirect ganda, perilaku normal saat ini.
+13. `AutoLogout` dan `LogoutButton` memanggil `signOut` lalu `router.push` — ada redirect ganda, perilaku normal saat ini.
 14. Transaksi hasil auto-import punya `jumlahEkspektasi = 0`; karena edit/hapus di-disable untuk `sumberAuto`, ini tidak bentrok dengan validasi ≥ 1.
 15. Kolom `jumlahEkspektasi` baru ditambahkan di branch ini (belum di-commit): database harus di-`prisma db push` sebelum deploy.
 16. Kolom `akun` (enum `AkunTransaksi`) juga baru: jalankan `npx prisma db push` (aditif, nullable). Laporan cetak belum menampilkan akun; saldo per akun hanya akurat bila transaksi lama sudah diisi akunnya.
