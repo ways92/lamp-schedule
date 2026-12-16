@@ -26,25 +26,32 @@ export default async function KeuanganDashboardPage({ searchParams }: PageProps)
   // ?bulan= yang tidak berformat YYYY-MM (mis. diketik manual) jatuh ke bulan ini, bukan error 500
   const activeBulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.bulan ?? "") ? params.bulan! : dayjs().format("YYYY-MM");
 
-  // Semua data diambil sekaligus; tren 12 bulan cukup satu query (bukan 12 × ringkasan)
+  // Strip berakhir di bulan sekarang dan bisa digeser 24 bulan ke belakang.
+  // Bulan aktif di luar rentang itu (mis. dibuka dari link lama) jadi ujung strip agar tetap terlihat.
+  const bulanIni = dayjs().format("YYYY-MM");
+  const batasAwal = dayjs().subtract(24, "month").format("YYYY-MM");
+  const ujungStrip = activeBulan >= batasAwal && activeBulan <= bulanIni ? bulanIni : activeBulan;
+
+  // Semua data diambil sekaligus; tren cukup satu query. +1 bulan di depan untuk "bulan lalu" kolom pertama.
   const [summary, insights, prediksi, transaksiRes, tren] = await Promise.all([
     getSummaryKeuangan(activeBulan),
     generateInsight(activeBulan),
     hitungPrediksi(activeBulan),
     getTransaksi({ bulan: activeBulan, limit: 10 }),
-    getTrenLaba(activeBulan, 12),
+    getTrenLaba(ujungStrip, 26),
   ]);
 
-  const trendData = tren.map((t) => ({
+  const trendData = tren.slice(1).map((t) => ({
     key: t.bulan,
     bulan: dayjs(t.bulan).locale("id").format("MMM"),
     laba: t.laba,
+    adaCatatan: t.pemasukan > 0 || t.pengeluaran > 0,
   }));
 
-  // tren[10] = bulan sebelum bulan aktif
-  const bulanLalu = { totalPemasukan: tren[10].pemasukan, totalPengeluaran: tren[10].pengeluaran, labaBersih: tren[10].laba };
+  const trenBulanLalu = tren[tren.findIndex((t) => t.bulan === activeBulan) - 1];
+  const bulanLalu = { totalPemasukan: trenBulanLalu.pemasukan, totalPengeluaran: trenBulanLalu.pengeluaran, labaBersih: trenBulanLalu.laba };
   const namaBulan = dayjs(activeBulan).locale("id").format("MMMM YYYY");
-  const namaBulanLalu = dayjs(tren[10].bulan).locale("id").format("MMMM");
+  const namaBulanLalu = dayjs(trenBulanLalu.bulan).locale("id").format("MMMM");
 
   // Serialisasi data untuk Client Components
   const serializedSummary = {

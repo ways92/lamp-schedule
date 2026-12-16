@@ -7,15 +7,17 @@ export class HomeDashboardPage extends BasePage {
   readonly lampTile: Locator;
   readonly profitTile: Locator;
   readonly lampScheduleCard: Locator;
+  readonly newLampScheduleCard: Locator;
   readonly financeCard: Locator;
 
   constructor(page: Page) {
     super(page);
     this.greeting = page.getByRole("heading", { level: 1 });
     const summary = page.getByRole("region", { name: "Ringkasan hari ini" });
-    this.lampTile = summary.locator("div.rounded-3xl", { hasText: "Lampu hari ini" });
-    this.profitTile = summary.locator("div.rounded-3xl", { hasText: "Laba bersih" });
-    this.lampScheduleCard = page.getByRole("link", { name: /Jadwal Lampu Naga/ });
+    this.lampTile = summary.getByRole("group", { name: "Lampu hari ini" });
+    this.profitTile = summary.getByRole("group", { name: "Laba bersih" });
+    this.lampScheduleCard = page.getByRole("link", { name: /Jadwal Lampu Naga/ }).filter({ hasNotText: /\(Baru\)/ });
+    this.newLampScheduleCard = page.getByRole("link", { name: /Jadwal Lampu Naga \(Baru\)/ });
     this.financeCard = page.getByRole("link", { name: /Keuangan & Analitik/ });
   }
 

@@ -52,7 +52,7 @@ test.describe("Keuangan Kebun · positif", () => {
     await expect(page).toHaveURL(/bulan=2001-02/);
   });
 
-  test("TC-KK-006: strip 12 bulan: bulan aktif ditandai dan bisa diklik", async ({ page, dashboardPage }) => {
+  test("TC-KK-006: strip bulan: bulan aktif ditandai dan bisa diklik", async ({ page, dashboardPage }) => {
     await expect(dashboardPage.monthStripLink(TEST_MONTH)).toHaveAttribute("aria-current", "page");
     await dashboardPage.monthStripLink("2000-12").click();
     await expect(page).toHaveURL(/bulan=2000-12/);

@@ -33,6 +33,7 @@ test.describe("Halaman depan · tampilan", () => {
     await expect(homePage.lampTile).toBeVisible();
     await expect(homePage.profitTile).toContainText(/Rp/);
     await expect(homePage.lampScheduleCard).toHaveAttribute("href", "/lamp-schedule");
+    await expect(homePage.newLampScheduleCard).toHaveAttribute("href", "/jadwal-lampu");
     await expect(homePage.financeCard).toHaveAttribute("href", "/keuangan");
   });
 
@@ -41,6 +42,13 @@ test.describe("Halaman depan · tampilan", () => {
     await homePage.financeCard.click();
     await expect(page).toHaveURL(/\/keuangan/);
     await expect(dashboardPage.heading).toBeVisible();
+  });
+
+  test("TC-HD-007: kartu Jadwal Lampu Naga (Baru) membuka halaman Jadwal Lampu baru", async ({ page, homePage }) => {
+    await homePage.goto();
+    await homePage.newLampScheduleCard.click();
+    await expect(page).toHaveURL(/\/jadwal-lampu$/);
+    await expect(page.getByRole("heading", { name: "Jadwal Lampu", level: 1 })).toBeVisible();
   });
 
   test("TC-HD-006: tampilan ponsel 375px tidak melebar ke samping", async ({ page, homePage }) => {

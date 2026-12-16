@@ -84,6 +84,6 @@ Butuh elemen baru? Tambahkan sebagai `readonly` locator di constructor page obje
 | File | Isi |
 |---|---|
 | `transaction-ledger.spec.ts` | Positif: catat/edit/hapus, filter + chip + reset, rentang tanggal, ringkasan per akun, bulk delete per halaman & lintas halaman, ekspor & impor Excel. Negatif: validasi form, batal, file bukan .xlsx, impor ganda, API menolak data salah. Edge: hasil kosong, 200 karakter, nominal besar, centang lintas halaman, ganti filter mengosongkan centang, ukuran halaman, transaksi tanpa akun, parameter akun aneh, layar 375px. |
-| `finance-dashboard.spec.ts` | Positif: header, metrik, tabel terbaru (tanpa Aksi), rincian pengeluaran, navigasi bulan, strip 12 bulan, Lihat semua, Laporan, Impor dari Jurnal. Negatif: impor gagal, bulan tidak valid. Edge: bulan kosong, layar 375px. |
+| `finance-dashboard.spec.ts` | Positif: header, metrik, tabel terbaru (tanpa Aksi), rincian pengeluaran, navigasi bulan, strip laba bulanan, Lihat semua, Laporan, Impor dari Jurnal. Negatif: impor gagal, bulan tidak valid. Edge: bulan kosong, layar 375px. |
 | `home-dashboard.spec.ts` | Logika status lampu (nyala/istirahat/terjadwal/kosong, batas hari WIB), sapaan, ringkasan, kartu menu, layar 375px. |
 | `unauthenticated.spec.ts` | Halaman & API menolak tanpa login, login salah, validasi email. |

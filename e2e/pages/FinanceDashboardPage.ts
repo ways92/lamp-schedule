@@ -43,7 +43,7 @@ export class FinanceDashboardPage extends BasePage {
     return this.recentTransactions.locator("tr.ant-table-row", { hasText: text });
   }
 
-  /** Link bulan di strip 12 bulan, mis. monthStripLink("2000-12"). */
+  /** Link bulan di strip laba bulanan, mis. monthStripLink("2000-12"). */
   monthStripLink(month: string): Locator {
     return this.monthStrip.locator(`a[href="/keuangan?bulan=${month}"]`);
   }

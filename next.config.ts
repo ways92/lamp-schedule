@@ -14,6 +14,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false, // jangan umumkan bahwa server memakai Next.js
+  // Khusus `npm run dev`: izinkan dibuka dari HP lewat IP Wi-Fi atau tunnel (tidak berpengaruh di production).
+  // Tailscale: IP 100.x.x.x, nama MagicDNS (*.ts.net), atau nama perangkat tanpa domain.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "100.*.*.*", "*.ts.net", "macbook-air-ways", "*.trycloudflare.com", "*.ngrok-free.app"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

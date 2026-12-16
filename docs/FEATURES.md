@@ -19,7 +19,7 @@ Sebelum mengubah file, cek bagian **Peta Ketergantungan** (§6) dan **Titik Rawa
 | Tanggal | dayjs (locale `id`, plugin utc/timezone). Zona waktu bisnis: **Asia/Jakarta** |
 | Grafik | recharts |
 | Notifikasi | react-hot-toast (`<Toaster/>` di root layout) dan antd `message` (login/register) |
-| Responsif (keuangan) | Breakpoint Tailwind: `<440px` satu kolom untuk angka, `sm` 640px (ringkasan saldo: kartu bertumpuk di bawahnya, tabel di atasnya), `lg` 1024px (grid 5 kolom dashboard). Strip 12 bulan & tabel transaksi bergulir ke samping di layar sempit. Popup rentang tanggal ditumpuk lewat kelas `range-picker-popup` di `globals.css`. |
+| Responsif (keuangan) | Breakpoint Tailwind: `<440px` satu kolom untuk angka, `sm` 640px (ringkasan saldo: kartu bertumpuk di bawahnya, tabel di atasnya), `lg` 1024px (grid 5 kolom dashboard). Strip laba bulanan & tabel transaksi bergulir ke samping di layar sempit. Popup rentang tanggal ditumpuk lewat kelas `range-picker-popup` di `globals.css`. |
 | Alias | `@/*` → `src/*` (di `tsconfig.json` dan `next.config.ts` webpack alias) |
 | Build | `prisma generate && next build`. ESLint diabaikan saat build (`ignoreDuringBuilds`) |
 
@@ -34,8 +34,9 @@ Env wajib: `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
 | `/` | `src/app/page.tsx` | server | Redirect ke `/dashboard` |
 | `/login` | `src/app/login/page.tsx` | client | Form login |
 | `/register` | `src/app/register/page.tsx` | client | Form daftar |
-| `/dashboard` | `src/app/dashboard/page.tsx` | client | Menu kartu → `/lamp-schedule` dan `/keuangan`, tombol logout |
-| `/lamp-schedule` | `src/app/lamp-schedule/page.tsx` | client | Jadwal lampu |
+| `/dashboard` | `src/app/dashboard/page.tsx` | client | Menu kartu → `/lamp-schedule`, `/jadwal-lampu` (Baru), `/keuangan`, `/panduan`, tombol logout |
+| `/jadwal-lampu` | `src/app/jadwal-lampu/page.tsx` | client | Jadwal lampu tampilan baru (kartu "Jadwal Lampu Naga (Baru)") |
+| `/lamp-schedule` | `src/app/lamp-schedule/page.tsx` | client | Jadwal lampu tampilan lama (kartu "Jadwal Lampu Naga") |
 | `/keuangan` | `src/app/keuangan/page.tsx` | **server** | Dashboard keuangan per bulan (`?bulan=YYYY-MM`) |
 | `/keuangan/transaksi` | `src/app/keuangan/transaksi/page.tsx` | client | Daftar + CRUD transaksi |
 | `/keuangan/laporan` | `src/app/keuangan/laporan/page.tsx` | **server** | Laporan siap cetak (A4) per bulan (`?bulan=YYYY-MM`) |
@@ -129,7 +130,7 @@ Rumus yang sama ada di **tiga** tempat: `addSchedule`, `updateSchedule` (server)
 - `useSchedule` juga punya `searchYear`/`setSearchYear` (filter tahun) yang **tidak dipakai** halaman; filter tahun yang aktif adalah tab di `ScheduleTable`.
 
 ### 4.2 Dashboard Menu (`/dashboard`)
-Halaman statis: logo, `LogoutButton`, dua kartu link ke `/lamp-schedule` dan `/keuangan`. Ada slot komentar untuk menu baru.
+Halaman statis: logo, `LogoutButton`, kartu link ke `/lamp-schedule`, `/jadwal-lampu` (Baru), `/keuangan`, dan `/panduan`. Ada slot komentar untuk menu baru.
 
 ### 4.3 Dashboard Keuangan (`/keuangan`)
 
@@ -143,7 +144,7 @@ Server component. Bulan aktif dari `?bulan=YYYY-MM`, default bulan ini. Data dim
 Susunan halaman (desain ulang Desember 2026: latar kertas `#f4f1ec`, hijau = uang masuk/untung, magenta = uang keluar/rugi, tinta `stone-900` untuk kontrol; tema antd `colorPrimary #1c1917` lewat `ConfigProvider` di halaman ini saja):
 1. `HeaderKeuangan` — tombol kembali ke `/dashboard`, logo, navigasi bulan (‹ picker ›, ubah `?bulan` dengan `router.push`), tombol **Impor dari Jurnal** (§4.6), link **Laporan** ke `/keuangan/laporan?bulan=` (tab baru).
 2. `MetrikKeuangan` — panel gelap: laba bersih besar (animasi hitung lewat `AngkaBerjalan`, client), delta vs bulan lalu, "pita arus kas" (porsi pengeluaran terhadap pemasukan), lalu 4 angka: uang masuk, uang keluar (dengan delta), margin, HPP/kg. Props: `summary`, `bulanLalu` (= `trendSummaries[10]`), `namaBulan`, `namaBulanLalu`. File ini juga mengekspor helper **`formatIDR`** (dipakai banyak file) dan **bukan** client component, supaya `formatIDR` aman dipanggil dari server.
-3. `GrafikTrenLaba` — strip 12 bulan: batang laba (hijau naik, magenta turun), tiap bulan adalah `Link` ke `/keuangan?bulan=`. Props: `data: { key: "YYYY-MM", bulan, laba }[]`, `aktif`. Tidak lagi memakai recharts.
+3. `GrafikTrenLaba` (client) — strip laba bulanan: 24 bulan ke belakang s.d. bulan ini (bila bulan aktif di luar rentang itu, strip berakhir di bulan aktif), bisa digeser dan tombol ‹ ›, otomatis menengahkan bulan aktif. Tiap kolom: nilai singkat (mis. `4,2 jt`), batang hijau untung / merah muda rugi, "—" bila belum ada catatan; `Link` ke `/keuangan?bulan=`. Props: `data: { key: "YYYY-MM", bulan, laba, adaCatatan }[]`, `aktif`. Header: total laba strip.
 4. `GrafikPengeluaran` ("Ke mana uang keluar") — daftar berperingkat dengan batang proporsi (CSS, tanpa recharts) + `PanelPrediksi` ("Perkiraan {bulan aktif}", prop tambahan `namaBulan`).
 5. `PanelInsight` — daftar catatan (Bagus / Perhatikan / Catatan).
 6. Transaksi terbaru — `TabelTransaksi` **hanya baca** (tanpa kolom Aksi), 10 transaksi bulan aktif. Tambah/edit/hapus hanya di Buku Transaksi lewat "Lihat semua →" (`/keuangan/transaksi`).
