@@ -34,7 +34,9 @@ e2e/
 │   ├── TransactionForm.ts      ←   modal form Catat/Edit transaksi (bagian dari LedgerPage)
 │   └── FinanceDashboardPage.ts ←   halaman Keuangan Kebun
 ├── support/
-│   └── test-data.ts            ← data uji lewat API + pengaman data asli
+│   ├── test-data.ts            ← data uji lewat API + pengaman data asli
+│   ├── screenshot.css          ← sembunyikan indikator dev Next saat visual regression
+│   └── bug-report-reporter.ts  ← laporan bug Excel kalau ada test gagal
 ├── setup/
 │   ├── auth.setup.ts           ← login sekali sebelum semua test
 │   └── cleanup.teardown.ts     ← hapus sisa data uji setelah semua test
@@ -114,3 +116,16 @@ Test `visual.spec.ts` memotret halaman lalu membandingkannya piksel demi piksel 
 - Animasi CSS dimatikan dan kursor ketik disembunyikan saat memotret (bawaan `toHaveScreenshot`). `reducedMotion: "reduce"` membuat angka berjalan langsung menampilkan nilai akhir.
 - Acuan bergantung pada OS: nama file berakhiran `-darwin.png` (macOS) atau `-linux.png` (Linux/CI). Kalau test dijalankan di OS lain, buat acuannya dulu di OS itu dengan `npm run test:visual:update`.
 - Halaman baru yang mau difoto: tambahkan test `TC-VR-xxx` di `visual.spec.ts`. Pastikan datanya dibuat lewat `support/test-data.ts`, dan tunggu konten utamanya tampil (`expect(...).toBeVisible()`) sebelum `toHaveScreenshot`.
+
+## Laporan bug (Excel)
+Kalau ada test yang gagal, `support/bug-report-reporter.ts` otomatis membuat file `bug-reports/bug-report-<tanggal>_<jam>.xlsx`. Kalau semua lulus, tidak ada file yang dibuat. Folder ini tidak di-commit.
+
+Contoh hasilnya (2 bug buatan) ada di [`contoh-laporan-bug/`](contoh-laporan-bug/): file Excel-nya beserta gambar sheet Bug dan Ringkasan.
+
+Isi file:
+- **Ringkasan**: waktu, branch, commit, base URL, jumlah test lulus/gagal/flaky/dilewati.
+- **Bug**: satu baris per test gagal, dengan kolom ID Test, Kategori, Deskripsi issue, Prasyarat, Langkah reproduksi, Expected result, Actual result, Status, File test, Lokasi gagal, Trace, dan Screenshot (gambar disisipkan; untuk visual regression yang disisipkan gambar diff).
+
+Langkah reproduksi diambil dari aksi Playwright di badan test (buka halaman, klik, isi, kirim API). Cek di dalam page object, misalnya tunggu halaman siap, tidak dicantumkan kecuali itu yang gagal. Langkah yang gagal ditandai `← GAGAL DI SINI`. Supaya langkahnya lebih mudah dibaca orang lain, bungkus bagian test dengan `test.step("Buka form Catat transaksi", ...)`; judul step itu ikut tampil di laporan.
+
+Perintah trace di kolom Trace hanya berlaku sampai test dijalankan lagi, karena `test-results/` dikosongkan setiap kali test jalan.

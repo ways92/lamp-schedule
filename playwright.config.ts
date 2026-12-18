@@ -15,7 +15,8 @@ export default defineConfig({
   timeout: 60_000,
   // toleransi kecil untuk perbedaan anti-aliasing; perubahan tata letak tetap tertangkap
   expect: { timeout: 15_000, toHaveScreenshot: { maxDiffPixelRatio: 0.01, stylePath: "e2e/support/screenshot.css" } },
-  reporter: [["list"], ["html", { open: "never" }]],
+  // bug-report-reporter: kalau ada test gagal, buat laporan bug Excel di bug-reports/
+  reporter: [["list"], ["html", { open: "never" }], ["./e2e/support/bug-report-reporter.ts"]],
   use: {
     baseURL: BASE_URL,
     locale: "id-ID",

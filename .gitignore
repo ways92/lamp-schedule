@@ -73,3 +73,5 @@ gemini.md
 
 # file sample (hanya folder di root)
 /files/
+# laporan bug Excel dari test e2e yang gagal
+/bug-reports/
