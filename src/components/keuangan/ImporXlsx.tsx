@@ -1,97 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Modal, Upload, Button, Table, Select, Tooltip } from "antd";
 import { FileExcelOutlined, InboxOutlined } from "@ant-design/icons";
-import { toast } from "react-hot-toast";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
-import { KategoriTransaksi, TipeTransaksi } from "@prisma/client";
+import { KategoriTransaksi } from "@prisma/client";
 import { OPSI_KATEGORI } from "@/lib/keuangan/validasi";
-import { formatIDR } from "./MetrikKeuangan";
-
-interface BarisPratinjau {
-  baris: number;
-  tanggal: string | null;
-  tipe: TipeTransaksi | null;
-  akun: "CASH" | "DEBIT" | null;
-  kategori: KategoriTransaksi;
-  jumlahEkspektasi: number;
-  jumlah: number;
-  keterangan: string;
-  masalah: string | null;
-  sudahAda: boolean;
-  gandaDengan: number | null; // nomor baris pertama dengan data yang sama di file ini
-}
-
-// Baris bermasalah, sudah ada di database, atau ganda di file tidak boleh dipilih
-const bisaDipilih = (b: BarisPratinjau) => !b.masalah && !b.sudahAda && b.gandaDengan === null;
+import { formatIDR } from "@/lib/keuangan/format";
+import type { BarisPratinjau } from "@/lib/keuangan/api";
+import { useImporXlsx, bisaDipilih } from "@/hooks/keuangan/useImporXlsx";
 
 export default function ImporXlsx({ onSuccess }: { onSuccess: () => void }) {
-  const [buka, setBuka] = useState(false);
-  const [membaca, setMembaca] = useState(false);
-  const [menyimpan, setMenyimpan] = useState(false);
-  const [namaFile, setNamaFile] = useState("");
-  const [baris, setBaris] = useState<BarisPratinjau[] | null>(null);
-  const [dipilih, setDipilih] = useState<number[]>([]);
-
-  const tutup = () => {
-    setBuka(false);
-    setBaris(null);
-    setDipilih([]);
-  };
-
-  const bacaFile = async (file: File) => {
-    setMembaca(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/keuangan/impor/pratinjau", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal membaca file");
-      const hasil: BarisPratinjau[] = data.baris;
-      if (hasil.length === 0) throw new Error("Tidak ada baris transaksi di bawah header.");
-      setNamaFile(file.name);
-      setBaris(hasil);
-      setDipilih(hasil.filter(bisaDipilih).map((b) => b.baris));
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setMembaca(false);
-    }
-    return false; // jangan biarkan antd mengunggah sendiri
-  };
-
-  const ubahKategori = (no: number, kategori: KategoriTransaksi) =>
-    setBaris((prev) => prev && prev.map((b) => (b.baris === no ? { ...b, kategori } : b)));
-
-  const simpan = async () => {
-    if (!baris) return;
-    setMenyimpan(true);
-    try {
-      const terpilih = baris
-        .filter((b) => dipilih.includes(b.baris))
-        .map(({ tanggal, tipe, kategori, akun, jumlahEkspektasi, jumlah, keterangan }) => ({ tanggal, tipe, kategori, akun, jumlahEkspektasi, jumlah, keterangan }));
-      const res = await fetch("/api/keuangan/impor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baris: terpilih }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
-      toast.success(`${data.disimpan} transaksi diimpor${data.dilewati ? `, ${data.dilewati} dilewati karena sudah ada` : ""}`);
-      onSuccess();
-      tutup();
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setMenyimpan(false);
-    }
-  };
-
-  const jumlahMasalah = baris?.filter((b) => b.masalah).length ?? 0;
-  const jumlahSudahAda = baris?.filter((b) => !b.masalah && b.sudahAda).length ?? 0;
-  const jumlahGanda = baris?.filter((b) => !b.masalah && !b.sudahAda && b.gandaDengan !== null).length ?? 0;
+  const {
+    buka, setBuka, tutup, gantiFile, membaca, menyimpan, namaFile, baris, dipilih, setDipilih,
+    bacaFile, ubahKategori, simpan, jumlahMasalah, jumlahSudahAda, jumlahGanda,
+  } = useImporXlsx(onSuccess);
 
   const kolom = [
     {
@@ -203,7 +127,7 @@ export default function ImporXlsx({ onSuccess }: { onSuccess: () => void }) {
               accept=".xlsx"
               multiple={false}
               showUploadList={false}
-              beforeUpload={bacaFile}
+              beforeUpload={(file) => { bacaFile(file); return false; /* jangan biarkan antd mengunggah sendiri */ }}
               disabled={membaca}
               className="[&_.ant-upload-drag]:!rounded-2xl [&_.ant-upload-drag]:!border-stone-300 [&_.ant-upload-drag]:!bg-stone-50 [&_.ant-upload-drag:hover]:!border-stone-900 [&_.ant-upload-drag:hover]:!bg-white"
             >
@@ -244,7 +168,7 @@ export default function ImporXlsx({ onSuccess }: { onSuccess: () => void }) {
 
 
               <div className="flex justify-between gap-3">
-                <Button shape="round" onClick={() => { setBaris(null); setDipilih([]); }}>
+                <Button shape="round" onClick={gantiFile}>
                   Ganti file
                 </Button>
                 <Tooltip title={dipilih.length === 0 ? "Pilih minimal satu baris" : undefined}>

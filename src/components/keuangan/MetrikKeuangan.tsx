@@ -1,13 +1,6 @@
 import React from "react";
 import AngkaBerjalan from "./AngkaBerjalan";
-
-export const formatIDR = (num: number) => {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(num);
-};
+import { formatIDR } from "@/lib/keuangan/format";
 
 interface Ringkasan {
   totalPemasukan: number;

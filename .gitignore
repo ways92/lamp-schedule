@@ -17,6 +17,8 @@
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+# screenshot acuan visual regression: dibuat lokal di tiap mesin, tidak di-commit
+/e2e/tests/*-snapshots/
 
 # next.js
 /.next/

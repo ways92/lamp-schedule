@@ -5,25 +5,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { ConfigProvider, Button } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { getSummaryKeuangan, getTransaksi } from "@/actions/keuangan-actions";
-import { hitungHPP, bandingkanSaluranJual } from "@/lib/keuangan/kalkulasi/hpp";
-import { formatIDR } from "@/components/keuangan/MetrikKeuangan";
+import { getLaporanKeuangan } from "@/actions/keuangan-actions";
+import { formatIDR, namaKategori } from "@/lib/keuangan/format";
+import { bulanDariParam } from "@/lib/keuangan/filterTransaksi";
+import type { BarisLaporan } from "@/lib/keuangan/server/halaman";
 import { temaKeuangan } from "@/components/keuangan/temaKeuangan";
 import TombolCetak from "@/components/keuangan/TombolCetak";
-import { TipeTransaksi } from "@prisma/client";
 
 interface PageProps {
   searchParams: Promise<{ bulan?: string }>;
 }
-
-const formatKategoriName = (cat: string) =>
-  cat.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-
-// Baris transaksi + saldo kumulatif per tipe
-const denganKumulatif = <T extends { jumlah: number }>(rows: T[]) => {
-  let jalan = 0;
-  return rows.map((r) => ({ ...r, kumulatif: (jalan += r.jumlah) }));
-};
 
 function Bagian({ no, judul, children }: { no: string; judul: string; children: React.ReactNode }) {
   return (
@@ -44,7 +35,7 @@ function TabelTransaksiLaporan({
   fallbackKeterangan,
   warnaTotal,
 }: {
-  rows: ReturnType<typeof denganKumulatif<{ id: string; tanggal: Date; keterangan: string | null; kategori: string; jumlah: number }>>;
+  rows: BarisLaporan[];
   fallbackKeterangan: string;
   warnaTotal: string;
 }) {
@@ -65,7 +56,7 @@ function TabelTransaksiLaporan({
           <tr key={t.id}>
             <td className="tabular-nums text-stone-500">{dayjs(t.tanggal).format("DD/MM/YY")}</td>
             <td>{t.keterangan || fallbackKeterangan}</td>
-            <td className="text-stone-600">{formatKategoriName(t.kategori)}</td>
+            <td className="text-stone-600">{namaKategori(t.kategori)}</td>
             <td className="text-right tabular-nums">{formatIDR(t.jumlah)}</td>
             <td className="text-right tabular-nums text-stone-500">{formatIDR(t.kumulatif)}</td>
           </tr>
@@ -83,26 +74,10 @@ function TabelTransaksiLaporan({
 
 export default async function LaporanCetakPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  // ?bulan= yang tidak berformat YYYY-MM (mis. diketik manual) jatuh ke bulan ini, bukan error 500
-  const activeBulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.bulan ?? "") ? params.bulan! : dayjs().format("YYYY-MM");
-  const namaBulan = dayjs(activeBulan).locale("id").format("MMMM YYYY");
-
-  const [summary, hppRes, saluranRes, transaksiRes] = await Promise.all([
-    getSummaryKeuangan(activeBulan),
-    hitungHPP(activeBulan),
-    bandingkanSaluranJual(activeBulan),
-    getTransaksi({ bulan: activeBulan, limit: 1000 }),
-  ]);
-
-  // getTransaksi mengurutkan terbaru dulu; laporan dibaca kronologis
-  const kronologis = [...transaksiRes.data].reverse();
-  const pemasukanList = denganKumulatif(kronologis.filter((t) => t.tipe === TipeTransaksi.PEMASUKAN));
-  const pengeluaranList = denganKumulatif(kronologis.filter((t) => t.tipe === TipeTransaksi.PENGELUARAN));
-
-  const rugi = summary.labaBersih < 0;
-  const porsiKeluar =
-    summary.totalPemasukan > 0 ? Math.min((summary.totalPengeluaran / summary.totalPemasukan) * 100, 100) : summary.totalPengeluaran > 0 ? 100 : 0;
-  const totalBeban = hppRes.totalPengeluaran + hppRes.penyusutanBulanan;
+  const activeBulan = bulanDariParam(params.bulan);
+  const {
+    namaBulan, summary, hpp: hppRes, saluran: saluranRes, pemasukanList, pengeluaranList, rugi, porsiKeluar, totalBeban,
+  } = await getLaporanKeuangan(activeBulan);
 
   return (
     <ConfigProvider theme={temaKeuangan}>
@@ -230,7 +205,7 @@ export default async function LaporanCetakPage({ searchParams }: PageProps) {
               <tbody>
                 {[...hppRes.breakdown].sort((a, b) => b.jumlah - a.jumlah).map((item) => (
                   <tr key={item.label}>
-                    <td>{formatKategoriName(item.label)}</td>
+                    <td>{namaKategori(item.label)}</td>
                     <td>
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 flex-1 rounded-full bg-stone-100 overflow-hidden">
@@ -280,7 +255,7 @@ export default async function LaporanCetakPage({ searchParams }: PageProps) {
                 <tbody>
                   {saluranRes.map((s) => (
                     <tr key={s.saluran}>
-                      <td className="font-semibold">{formatKategoriName(s.saluran)}</td>
+                      <td className="font-semibold">{namaKategori(s.saluran)}</td>
                       <td className="text-right tabular-nums">{s.totalKg.toLocaleString("id-ID")} kg</td>
                       <td className="text-right tabular-nums">{formatIDR(s.rataHarga)}/kg</td>
                       <td className="text-right tabular-nums font-semibold">{formatIDR(s.totalPendapatan)}</td>

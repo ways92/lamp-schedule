@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Modal, DatePicker, InputNumber, Input, Upload, Button, ConfigProvider } from "antd";
-import { toast } from "react-hot-toast";
 import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateTransaksiSchema, CreateTransaksiInput } from "@/lib/keuangan/validasi";
-import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
+import { Controller } from "react-hook-form";
+import { TipeTransaksi, AkunTransaksi } from "@prisma/client";
 import dayjs from "dayjs";
+import { useFormTransaksi } from "@/hooks/keuangan/useFormTransaksi";
+import { formatRibuan, parseRibuan } from "@/lib/keuangan/format";
+import type { Transaksi } from "@/lib/keuangan/api";
 import "@/config/dateConfig"; // dayjs berbahasa Indonesia: tanggal yang diketik ("10 Januari 2001") bisa dibaca
 
 const { TextArea } = Input;
@@ -17,7 +17,7 @@ interface FormTransaksiProps {
   visible: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  initialData?: any | null;
+  initialData?: Transaksi | null;
 }
 
 const Label = ({ children }: { children: React.ReactNode }) => (
@@ -28,168 +28,12 @@ const Galat = ({ pesan }: { pesan?: string }) =>
   pesan ? <span role="alert" className="block mt-1.5 text-xs text-pink-700">{pesan}</span> : null;
 
 export default function FormTransaksi({ visible, onClose, onSuccess, initialData }: FormTransaksiProps) {
-  const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
   const {
-    control,
-    handleSubmit,
-    watch,
-    setValue,
-    reset,
-    formState: { errors },
-  } = useForm<CreateTransaksiInput>({
-    resolver: zodResolver(CreateTransaksiSchema),
-    defaultValues: {
-      tanggal: new Date(),
-      tipe: TipeTransaksi.PENGELUARAN,
-      kategori: KategoriTransaksi.PUPUK,
-      akun: undefined, // wajib dipilih, sengaja tanpa default
-      jumlahEkspektasi: undefined,
-      jumlah: undefined,
-      keterangan: "",
-      buktiUrl: "",
-    },
-  });
-
-  // Set initial data if in edit mode
-  useEffect(() => {
-    if (visible) {
-      if (initialData) {
-        reset({
-          tanggal: new Date(initialData.tanggal),
-          tipe: initialData.tipe,
-          kategori: initialData.kategori,
-          akun: initialData.akun ?? undefined, // transaksi lama tanpa akun harus dipilih saat diedit
-          jumlahEkspektasi: initialData.jumlahEkspektasi,
-          jumlah: initialData.jumlah,
-          keterangan: initialData.keterangan || "",
-          buktiUrl: initialData.buktiUrl || "",
-        });
-        if (initialData.buktiUrl) {
-          setPreviewUrl(initialData.buktiUrl);
-        } else {
-          setPreviewUrl(null);
-        }
-      } else {
-        reset({
-          tanggal: new Date(),
-          tipe: TipeTransaksi.PENGELUARAN,
-          kategori: KategoriTransaksi.PUPUK,
-          akun: undefined, // wajib dipilih, sengaja tanpa default
-          jumlahEkspektasi: undefined,
-          jumlah: undefined,
-          keterangan: "",
-          buktiUrl: "",
-        });
-        setPreviewUrl(null);
-      }
-    }
-  }, [visible, initialData, reset]);
-
-  const handleUpload = async (file: File) => {
-    const isJpgOrPng = file.type === "image/jpeg" || file.type === "image/png";
-    if (!isJpgOrPng) {
-      toast.error("Anda hanya dapat mengunggah file JPG/PNG!");
-      return Upload.LIST_IGNORE; // Menggunakan token Antd untuk membatalkan antrean file secara resmi
-    }
-
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-
-    try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("Gagal mengunggah gambar");
-
-      const data = await res.json();
-      setValue("buktiUrl", data.url);
-      setPreviewUrl(data.url);
-      toast.success("Foto struk berhasil diunggah");
-    } catch (err) {
-      toast.error("Gagal mengunggah foto struk");
-    } finally {
-      setUploading(false);
-    }
-    return false; // Mencegah upload default bawaan browser/AntD
-  };
-
-  const onSubmit = async (data: CreateTransaksiInput) => {
-    setLoading(true);
-    try {
-      const url = initialData ? `/api/keuangan/transaksi?id=${initialData.id}` : "/api/keuangan/transaksi";
-      const method = initialData ? "PUT" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Gagal menyimpan transaksi");
-      }
-
-      toast.success("Transaksi berhasil disimpan");
-      reset();
-      setPreviewUrl(null);
-      onSuccess();
-      onClose();
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getKategoriOptions = () => {
-    if (selectedTipe === TipeTransaksi.PEMASUKAN) {
-      return [
-        { label: "Penjualan Buah", value: KategoriTransaksi.PENJUALAN_BUAH },
-        { label: "Penjualan Bibit", value: KategoriTransaksi.PENJUALAN_BIBIT },
-        { label: "Subsidi", value: KategoriTransaksi.SUBSIDI },
-        { label: "Hibah", value: KategoriTransaksi.HIBAH },
-        { label: "Lainnya", value: KategoriTransaksi.LAINNYA_MASUK },
-      ];
-    } else {
-      return [
-        { label: "Pupuk", value: KategoriTransaksi.PUPUK },
-        { label: "Pestisida", value: KategoriTransaksi.PESTISIDA },
-        { label: "Upah Pekerja", value: KategoriTransaksi.UPAH },
-        { label: "Irigasi & Air", value: KategoriTransaksi.IRIGASI },
-        { label: "Alat Kebun", value: KategoriTransaksi.ALAT },
-        { label: "Transportasi", value: KategoriTransaksi.TRANSPORTASI },
-        { label: "Penyusutan Aset", value: KategoriTransaksi.PENYUSUTAN },
-        { label: "Lain-lain", value: KategoriTransaksi.LAINNYA_KELUAR },
-      ];
-    }
-  };
-
-  const selectedTipe = watch("tipe");
-  const isPemasukan = selectedTipe === TipeTransaksi.PEMASUKAN;
-
-  const jumlahAktual = watch("jumlah");
-  const jumlahCatatan = watch("jumlahEkspektasi");
-  const selisih = (jumlahAktual || 0) - (jumlahCatatan || 0);
+    form: { control, formState: { errors } },
+    simpan, tutup, loading, unggah, uploading, previewUrl,
+    gantiTipe, isPemasukan, opsiKategori, selisih, isEdit,
+  } = useFormTransaksi({ visible, initialData, onSuccess, onClose });
   const aksen = isPemasukan ? "#15803d" : "#be185d";
-
-  const formatRupiah = (value: number | string | undefined) =>
-    value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
-  const parseRupiah = (value: string | undefined) => {
-    const parsed = (value || "").replace(/Rp\s?|(\.*)/g, "");
-    return parsed ? parseFloat(parsed) : 0;
-  };
-
-  const tutup = () => {
-    reset();
-    setPreviewUrl(null);
-    onClose();
-  };
 
   return (
     <ConfigProvider
@@ -219,7 +63,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
       >
         <div>
           <form
-            onSubmit={handleSubmit(onSubmit)}
+            onSubmit={simpan}
             // Enter di kolom tanggal hanya mengonfirmasi tanggal (DatePicker sudah memprosesnya), jangan ikut menyimpan form
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.target as HTMLElement).closest(".ant-picker")) e.preventDefault();
@@ -228,10 +72,10 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
           >
             <div>
               <h2 className="m-0 text-xl font-black tracking-tight text-stone-900">
-                {initialData ? "Edit transaksi" : "Catat transaksi"}
+                {isEdit ? "Edit transaksi" : "Catat transaksi"}
               </h2>
               <p className="m-0 mt-0.5 text-xs text-stone-500">
-                {initialData ? "Perbarui data transaksi ini." : "Tambahkan uang masuk atau keluar kebun."}
+                {isEdit ? "Perbarui data transaksi ini." : "Tambahkan uang masuk atau keluar kebun."}
               </p>
             </div>
 
@@ -254,7 +98,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
                         aria-checked={aktif}
                         onClick={() => {
                           field.onChange(o.v);
-                          setValue("kategori", o.v === TipeTransaksi.PEMASUKAN ? KategoriTransaksi.PENJUALAN_BUAH : KategoriTransaksi.PUPUK);
+                          gantiTipe(o.v);
                         }}
                         className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold transition-all duration-200 ${
                           aktif ? "bg-white text-stone-900 shadow-sm" : "text-stone-500 hover:bg-stone-200 hover:text-stone-900"
@@ -319,8 +163,8 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
                       variant="borderless"
                       controls={false}
                       min={0}
-                      formatter={formatRupiah}
-                      parser={parseRupiah}
+                      formatter={formatRibuan}
+                      parser={parseRibuan}
                       placeholder="0"
                       className="!w-full max-w-[300px] [&_input]:!text-center [&_input]:!text-4xl [&_input]:!font-black [&_input]:!tracking-tight [&_input]:!tabular-nums [&_input]:!text-stone-900"
                     />
@@ -345,8 +189,8 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
                       controls={false}
                       min={0}
                       prefix={<span className="text-stone-500">Rp</span>}
-                      formatter={formatRupiah}
-                      parser={parseRupiah}
+                      formatter={formatRibuan}
+                      parser={parseRibuan}
                       placeholder="0"
                       className="!w-full [&_input]:!font-semibold [&_input]:!tabular-nums"
                     />
@@ -378,7 +222,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
             <div className="flex items-center justify-between rounded-xl bg-stone-50 border border-stone-200 px-4 py-2.5 text-sm">
               <span className="text-stone-500">Selisih aktual vs catatan</span>
               <span className={`font-bold tabular-nums ${selisih === 0 ? "text-stone-400" : "text-amber-700"}`}>
-                {selisih === 0 ? "pas" : `${selisih > 0 ? "+" : "−"}Rp ${formatRupiah(Math.abs(selisih))}`}
+                {selisih === 0 ? "pas" : `${selisih > 0 ? "+" : "−"}Rp ${formatRibuan(Math.abs(selisih))}`}
               </span>
             </div>
 
@@ -390,7 +234,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
                 control={control}
                 render={({ field }) => (
                   <div role="radiogroup" aria-label="Kategori" className="flex flex-wrap gap-2">
-                    {getKategoriOptions().map((o) => {
+                    {opsiKategori.map((o) => {
                       const aktif = field.value === o.value;
                       return (
                         <button
@@ -438,7 +282,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
             {/* Bukti struk */}
             <div>
               <Label>Foto struk · opsional</Label>
-              <Upload beforeUpload={handleUpload} showUploadList={false} accept="image/png, image/jpeg" className="block [&_.ant-upload]:!block">
+              <Upload beforeUpload={async (file) => ((await unggah(file)) ? false : Upload.LIST_IGNORE)} showUploadList={false} accept="image/png, image/jpeg" className="block [&_.ant-upload]:!block">
                 <div className="flex items-center gap-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-3 cursor-pointer transition-colors hover:border-stone-900 hover:bg-white hover:shadow-md">
                   {previewUrl ? (
                     <img src={previewUrl} alt="Pratinjau bukti" className="h-14 w-14 rounded-xl object-cover ring-1 ring-stone-200" />
@@ -470,7 +314,7 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
                 disabled={uploading}
                 className="flex-1 !rounded-full !font-bold"
               >
-                {loading ? "Menyimpan..." : initialData ? "Simpan perubahan" : "Simpan transaksi"}
+                {loading ? "Menyimpan..." : isEdit ? "Simpan perubahan" : "Simpan transaksi"}
               </Button>
             </div>
           </form>

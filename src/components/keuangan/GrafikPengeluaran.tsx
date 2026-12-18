@@ -1,5 +1,5 @@
 import React from "react";
-import { formatIDR } from "./MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 
 interface GrafikPengeluaranProps {
   data: {

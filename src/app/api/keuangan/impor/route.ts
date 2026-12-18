@@ -3,10 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { z } from "zod";
 import { AkunTransaksi } from "@prisma/client";
 import { authOptions } from "@/lib/authOptions";
-import { prisma } from "@/lib/prisma";
 import { CreateTransaksiSchema } from "@/lib/keuangan/validasi";
-import { kunciTransaksi } from "@/lib/keuangan/impor/xlsxTransaksi";
-import { keTanggalDb, kunciTerdaftar } from "@/lib/keuangan/impor/transaksiTerdaftar";
+import { simpanBarisImpor } from "@/lib/keuangan/server/impor";
 
 const BarisSchema = CreateTransaksiSchema.omit({ tanggal: true, buktiUrl: true, akun: true }).extend({
   akun: z.nativeEnum(AkunTransaksi).nullable(), // dari kolom Kategori Excel (IN CASH / OUT DEBIT); boleh kosong
@@ -25,26 +23,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Validasi gagal${e.path.length > 1 ? ` (item ke-${Number(e.path[1]) + 1})` : ""}: ${e.message}` }, { status: 400 });
   }
 
-  const terdaftar = await kunciTerdaftar(parsed.data.baris.map((b) => b.tanggal));
-  // Lewati yang sudah ada di database dan baris kembar di dalam kiriman yang sama
-  const baru = parsed.data.baris.filter((b) => {
-    const k = kunciTransaksi({ ...b, keterangan: b.keterangan ?? "" });
-    if (terdaftar.has(k)) return false;
-    terdaftar.add(k);
-    return true;
-  });
-
-  const { count } = await prisma.transaksi.createMany({
-    data: baru.map((b) => ({
-      tanggal: keTanggalDb(b.tanggal),
-      tipe: b.tipe,
-      kategori: b.kategori,
-      akun: b.akun,
-      jumlahEkspektasi: b.jumlahEkspektasi,
-      jumlah: b.jumlah,
-      keterangan: b.keterangan || null,
-    })),
-  });
-
-  return NextResponse.json({ disimpan: count, dilewati: parsed.data.baris.length - count }, { status: 201 });
+  return NextResponse.json(await simpanBarisImpor(parsed.data.baris), { status: 201 });
 }

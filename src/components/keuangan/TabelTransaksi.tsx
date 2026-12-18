@@ -1,29 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Table, Tooltip, Button, Popconfirm, Image } from "antd";
-import { toast } from "react-hot-toast";
 import { CameraOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { formatIDR } from "./MetrikKeuangan";
-
-// 🌟 1. IMPORT SERVER ACTION DI SINI SECARA STATIS
-import { deleteTransaksi } from "@/actions/keuangan-actions";
-import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
+import type { TipeTransaksi, AkunTransaksi } from "@prisma/client";
 import { kodeTransaksi } from "@/lib/keuangan/validasi";
-
-interface Transaksi {
-  id: string;
-  tanggal: string;
-  tipe: TipeTransaksi;
-  kategori: KategoriTransaksi;
-  jumlahEkspektasi: number;
-  jumlah: number;
-  keterangan: string | null;
-  buktiUrl: string | null;
-  sumberAuto: boolean;
-  akun?: AkunTransaksi | null;
-}
+import { formatIDR, namaKategori } from "@/lib/keuangan/format";
+import type { Transaksi } from "@/lib/keuangan/api";
+import { useHapusTransaksi } from "@/hooks/keuangan/useHapusTransaksi";
 
 // Warna label seperti dropdown di spreadsheet "Totalan"
 const GAYA_KODE: Record<string, string> = {
@@ -75,29 +60,7 @@ export default function TabelTransaksi({
   selectedIds,
   onSelectChange,
 }: TabelTransaksiProps) {
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  const formatKategoriName = (cat: string) =>
-    cat.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-
-  const handleDelete = async (id: string) => {
-    setDeletingId(id);
-    try {
-      // 🌟 2. PANGGIL FUNGSINYA LANGSUNG
-      const res = await deleteTransaksi(id);
-
-      if (res.success) {
-        toast.success(res.message);
-        if (onDeleteSuccess) onDeleteSuccess();
-      } else {
-        toast.error(res.message);
-      }
-    } catch (err) {
-      toast.error("Gagal menghapus transaksi: " + (err as Error).message);
-    } finally {
-      setDeletingId(null);
-    }
-  };
+  const { hapus, deletingId } = useHapusTransaksi(onDeleteSuccess);
 
   const columns = [
     {
@@ -122,7 +85,7 @@ export default function TabelTransaksi({
           <div className="flex items-start gap-2.5">
             <span className={`mt-1.5 w-2 h-2 shrink-0 rounded-full ${masuk ? "bg-green-600" : "bg-pink-600"}`} />
             <div>
-              <div className="font-semibold text-stone-900">{formatKategoriName(cat)}</div>
+              <div className="font-semibold text-stone-900">{namaKategori(cat)}</div>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
                 <LabelAkun tipe={record.tipe} akun={record.akun} />
                 {record.sumberAuto && <span className="rounded bg-stone-100 px-1.5 py-0.5 font-semibold text-stone-600">Otomatis</span>}
@@ -155,7 +118,7 @@ export default function TabelTransaksi({
       title: "Selisih",
       key: "selisih",
       align: "right" as const,
-      render: (_: any, record: Transaksi) => {
+      render: (_: unknown, record: Transaksi) => {
         const selisih = Math.abs(record.jumlah - (record.jumlahEkspektasi || 0));
         return selisih === 0 ? (
           <span className="text-xs font-semibold text-stone-400">pas</span>
@@ -204,7 +167,7 @@ export default function TabelTransaksi({
       title: "Aksi",
       key: "aksi",
       align: "center" as const,
-      render: (_: any, record: Transaksi) => (
+      render: (_: unknown, record: Transaksi) => (
         <div className="flex justify-center items-center gap-1">
           {onEdit && (
             <Tooltip title={record.sumberAuto ? "Dibuat otomatis (tidak bisa diedit)" : "Edit Transaksi"}>
@@ -220,7 +183,7 @@ export default function TabelTransaksi({
           <Popconfirm
             title="Apakah Anda yakin ingin menghapus transaksi ini?"
             description={record.sumberAuto ? "Transaksi ini di-generate otomatis dari jurnal. Anda disarankan menghapusnya dari modul Jurnal." : undefined}
-            onConfirm={() => handleDelete(record.id)}
+            onConfirm={() => hapus(record.id)}
             okText="Ya"
             cancelText="Tidak"
             disabled={record.sumberAuto}

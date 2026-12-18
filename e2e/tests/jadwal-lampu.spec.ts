@@ -4,7 +4,7 @@ import { test, expect } from "../fixtures";
 // Hanya membaca & memilih tanggal; tidak menekan Simpan agar jadwal asli tidak berubah.
 
 test.describe("Jadwal Lampu baru · tampilan", () => {
-  test("TC-JL-001: status malam ini, form siklus baru, dan daftar siklus tampil", async ({ page }) => {
+  test("TC-JL-001: [Positif] status malam ini, form siklus baru, dan daftar siklus tampil", async ({ page }) => {
     await page.goto("/jadwal-lampu");
     await expect(page.getByRole("heading", { name: "Jadwal Lampu", level: 1 })).toBeVisible();
     await expect(page.getByRole("region", { name: "Status lampu malam ini" })).toBeVisible();
@@ -14,7 +14,7 @@ test.describe("Jadwal Lampu baru · tampilan", () => {
     await expect(page.getByRole("link", { name: "Tampilan lama" })).toHaveAttribute("href", "/lamp-schedule");
   });
 
-  test("TC-JL-002: memilih tanggal menampilkan pratinjau nyala, istirahat, dan perkiraan panen", async ({ page }) => {
+  test("TC-JL-002: [Positif] memilih tanggal menampilkan pratinjau nyala, istirahat, dan perkiraan panen", async ({ page }) => {
     await page.goto("/jadwal-lampu");
     await page.getByLabel("Malam pertama").click();
     await page.locator(".ant-picker-cell-in-view", { hasText: /^1$/ }).first().click();
@@ -26,7 +26,14 @@ test.describe("Jadwal Lampu baru · tampilan", () => {
     await expect(page.getByRole("button", { name: "Simpan jadwal" })).toBeEnabled();
   });
 
-  test("TC-JL-004: tab tahun tersedia dan tahun sekarang aktif saat halaman dibuka", async ({ page }) => {
+  test("TC-JL-003: [Edge] tampilan mobile tidak bergeser ke samping", async ({ page, homePage }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/jadwal-lampu");
+    await expect(page.getByRole("heading", { name: "Semua siklus" })).toBeVisible();
+    expect(await homePage.horizontalOverflow()).toBe(0);
+  });
+
+  test("TC-JL-004: [Positif] tab tahun tersedia dan tahun sekarang aktif saat halaman dibuka", async ({ page }) => {
     const thisYear = String(Number(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 4)));
     await page.goto("/jadwal-lampu");
     const tabs = page.getByRole("tablist", { name: "Tahun" });
@@ -41,7 +48,7 @@ test.describe("Jadwal Lampu baru · tampilan", () => {
     await expect(page.getByRole("tabpanel")).toHaveAccessibleName(`Siklus tahun ${otherYear}`);
   });
 
-  test("TC-JL-005: aksi berupa ikon dan nama aksinya muncul saat di-hover", async ({ page }) => {
+  test("TC-JL-005: [Positif] aksi berupa ikon dan nama aksinya muncul saat di-hover", async ({ page }) => {
     await page.goto("/jadwal-lampu");
     await expect(page.getByRole("tabpanel")).toBeVisible();
     const edit = page.getByRole("button", { name: "Ubah" }).first();
@@ -53,19 +60,12 @@ test.describe("Jadwal Lampu baru · tampilan", () => {
     await expect(page.getByRole("tooltip", { name: "Hapus" })).toBeVisible();
   });
 
-  test("TC-JL-006: hover hari di pita siklus menampilkan tanggal dan fasenya", async ({ page }) => {
+  test("TC-JL-006: [Positif] hover hari di pita siklus menampilkan tanggal dan fasenya", async ({ page }) => {
     await page.goto("/jadwal-lampu");
     await expect(page.getByRole("tabpanel")).toBeVisible();
     const strip = page.getByRole("region", { name: "Status lampu malam ini" }).getByRole("img");
     test.skip((await strip.count()) === 0, "Tidak ada siklus berjalan atau terjadwal");
     await strip.locator("span").first().hover();
     await expect(page.getByRole("tooltip")).toContainText(/Malam ke-1 nyala.*\d{4}/);
-  });
-
-  test("TC-JL-003: tampilan mobile tidak bergeser ke samping", async ({ page, homePage }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/jadwal-lampu");
-    await expect(page.getByRole("heading", { name: "Semua siklus" })).toBeVisible();
-    expect(await homePage.horizontalOverflow()).toBe(0);
   });
 });

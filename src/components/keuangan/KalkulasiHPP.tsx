@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Card, Progress, Row, Col } from "antd";
-import { formatIDR } from "./MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 
 interface BreakdownItem {
   label: string;

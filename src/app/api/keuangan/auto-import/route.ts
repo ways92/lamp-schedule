@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
-import { autoImportDariJurnal } from "@/actions/keuangan-actions";
+import { imporDariJurnal } from "@/lib/keuangan/server/impor";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Parameter 'bulan' wajib diisi" }, { status: 400 });
     }
 
-    const result = await autoImportDariJurnal(bulan);
+    const result = await imporDariJurnal(bulan);
     return NextResponse.json(result);
   } catch (error) {
     console.error(error); // detail hanya di log server, jangan dikirim ke browser

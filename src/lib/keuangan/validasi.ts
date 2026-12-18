@@ -45,6 +45,17 @@ export const OPSI_KATEGORI: Record<TipeTransaksi, { label: string; value: Katego
     ],
 };
 
+/** Pilihan filter akun di Buku Transaksi (KOSONG = transaksi lama tanpa akun). */
+export const OPSI_AKUN = [
+    { label: "Kas (tunai)", value: "CASH" },
+    { label: "Bank (debit)", value: "DEBIT" },
+    { label: "Akun belum diisi", value: "KOSONG" },
+];
+
+/** Pilihan kategori untuk tipe tsb; tanpa tipe: semua kategori. */
+export const opsiKategori = (tipe?: TipeTransaksi | null) =>
+    tipe ? OPSI_KATEGORI[tipe] : [...OPSI_KATEGORI.PEMASUKAN, ...OPSI_KATEGORI.PENGELUARAN];
+
 // Label akun seperti di spreadsheet "Totalan": IN/OUT + CASH/DEBIT
 export const LABEL_AKUN: Record<AkunTransaksi, string> = { CASH: "Tunai (Cash)", DEBIT: "Debit (Bank)" };
 export const kodeTransaksi = (tipe: TipeTransaksi, akun: AkunTransaksi | null) =>

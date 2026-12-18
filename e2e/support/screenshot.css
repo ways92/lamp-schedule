@@ -1,0 +1,2 @@
+/* Dipasang hanya saat toHaveScreenshot: sembunyikan indikator dev Next.js (bisa berisi jumlah error / status compile) */
+nextjs-portal { display: none !important; }

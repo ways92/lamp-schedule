@@ -4,7 +4,7 @@ import Image from "next/image";
 import dayjs from "dayjs";
 import { getServerSession } from "next-auth";
 import LogoutButton from "@/components/auth/LogoutButton";
-import { formatIDR } from "@/components/keuangan/MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 import { authOptions } from "@/lib/authOptions";
 import { getSchedules } from "@/actions/schedule-actions";
 import { getSummaryKeuangan } from "@/actions/keuangan-actions";

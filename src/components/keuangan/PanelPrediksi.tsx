@@ -1,7 +1,7 @@
 import React from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
-import { formatIDR } from "./MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 
 interface JadwalPupuk {
   tanggal: string;

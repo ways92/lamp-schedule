@@ -17,19 +17,19 @@ test.describe("Keuangan Kebun · positif", () => {
     await expect(dashboardPage.heading).toBeVisible();
   });
 
-  test("TC-KK-001: header menampilkan bulan aktif dan tombol aksi", async ({ dashboardPage }) => {
+  test("TC-KK-001: [Positif] header menampilkan bulan aktif dan tombol aksi", async ({ dashboardPage }) => {
     await expect(dashboardPage.monthPickerInput).toHaveValue(/2001/);
     await expect(dashboardPage.importJournalButton).toBeVisible();
     await expect(dashboardPage.reportButton).toBeVisible();
   });
 
-  test("TC-KK-002: metrik uang masuk, uang keluar, dan laba sesuai data", async ({ dashboardPage }) => {
+  test("TC-KK-002: [Positif] metrik uang masuk, uang keluar, dan laba sesuai data", async ({ dashboardPage }) => {
     await expect(dashboardPage.main).toContainText(rupiah("2.000.000"));
     await expect(dashboardPage.main).toContainText(rupiah("500.000"));
     await expect(dashboardPage.main).toContainText(rupiah("1.500.000"));
   });
 
-  test("TC-KK-003: tabel Transaksi terbaru: label akun, tanpa kolom Aksi dan tanpa centang", async ({ dashboardPage }) => {
+  test("TC-KK-003: [Positif] tabel Transaksi terbaru: label akun, tanpa kolom Aksi dan tanpa centang", async ({ dashboardPage }) => {
     const table = dashboardPage.recentTransactions;
     await expect(dashboardPage.recentRow("dash jual buah")).toContainText("IN CASH");
     await expect(dashboardPage.recentRow("dash pupuk")).toContainText("OUT DEBIT");
@@ -39,11 +39,11 @@ test.describe("Keuangan Kebun · positif", () => {
     await expect(table.getByRole("columnheader").last()).toHaveText("Keterangan");
   });
 
-  test("TC-KK-004: rincian pengeluaran memuat kategori Pupuk", async ({ dashboardPage }) => {
+  test("TC-KK-004: [Positif] rincian pengeluaran memuat kategori Pupuk", async ({ dashboardPage }) => {
     await expect(dashboardPage.expenseBreakdown).toContainText(/pupuk/i);
   });
 
-  test("TC-KK-005: navigasi bulan ‹ › mengubah ?bulan=", async ({ page, dashboardPage }) => {
+  test("TC-KK-005: [Positif] navigasi bulan ‹ › mengubah ?bulan=", async ({ page, dashboardPage }) => {
     await dashboardPage.previousMonthButton.click();
     await expect(page).toHaveURL(/bulan=2000-12/);
     await dashboardPage.nextMonthButton.click();
@@ -52,19 +52,19 @@ test.describe("Keuangan Kebun · positif", () => {
     await expect(page).toHaveURL(/bulan=2001-02/);
   });
 
-  test("TC-KK-006: strip bulan: bulan aktif ditandai dan bisa diklik", async ({ page, dashboardPage }) => {
+  test("TC-KK-006: [Positif] strip bulan: bulan aktif ditandai dan bisa diklik", async ({ page, dashboardPage }) => {
     await expect(dashboardPage.monthStripLink(TEST_MONTH)).toHaveAttribute("aria-current", "page");
     await dashboardPage.monthStripLink("2000-12").click();
     await expect(page).toHaveURL(/bulan=2000-12/);
   });
 
-  test("TC-KK-007: tautan Lihat semua membuka Buku Transaksi", async ({ page, dashboardPage, ledgerPage }) => {
+  test("TC-KK-007: [Positif] tautan Lihat semua membuka Buku Transaksi", async ({ page, dashboardPage, ledgerPage }) => {
     await dashboardPage.seeAllLink.click();
     await expect(page).toHaveURL(/\/keuangan\/transaksi/);
     await expect(ledgerPage.heading).toBeVisible();
   });
 
-  test("TC-KK-008: tombol Laporan membuka laporan bulan aktif di tab baru", async ({ dashboardPage }) => {
+  test("TC-KK-008: [Positif] tombol Laporan membuka laporan bulan aktif di tab baru", async ({ dashboardPage }) => {
     await expect(dashboardPage.reportLink()).toHaveAttribute("target", "_blank");
     const reportTab = await dashboardPage.openReportInNewTab();
     expect(reportTab.url()).toContain(`/keuangan/laporan?bulan=${TEST_MONTH}`);
@@ -72,13 +72,13 @@ test.describe("Keuangan Kebun · positif", () => {
   });
 
   // Respon impor jurnal di-mock supaya tidak ada data yang benar-benar dibuat
-  test("TC-KK-009: Impor dari Jurnal: berhasil", async ({ page, dashboardPage }) => {
+  test("TC-KK-009: [Positif] Impor dari Jurnal: berhasil", async ({ page, dashboardPage }) => {
     await dashboardPage.mockJournalImport({ json: { imported: 3 } });
     await dashboardPage.importJournalButton.click();
     await expect(page.getByText("Berhasil mengimpor 3 transaksi baru dari Jurnal!")).toBeVisible();
   });
 
-  test("TC-KK-010: Impor dari Jurnal: tidak ada data baru", async ({ page, dashboardPage }) => {
+  test("TC-KK-010: [Positif] Impor dari Jurnal: tidak ada data baru", async ({ page, dashboardPage }) => {
     await dashboardPage.mockJournalImport({ json: { imported: 0 } });
     await dashboardPage.importJournalButton.click();
     await expect(page.getByText("Tidak ada data baru di Jurnal yang perlu diimpor.")).toBeVisible();
@@ -86,28 +86,28 @@ test.describe("Keuangan Kebun · positif", () => {
 });
 
 test.describe("Keuangan Kebun · negatif", () => {
-  test("TC-KK-011: Impor dari Jurnal gagal di server → pesan error", async ({ page, dashboardPage }) => {
+  test("TC-KK-011: [Negatif] Impor dari Jurnal gagal di server → pesan error", async ({ page, dashboardPage }) => {
     await dashboardPage.mockJournalImport({ status: 500, json: { error: "x" } });
     await dashboardPage.goto();
     await dashboardPage.importJournalButton.click();
     await expect(page.getByText(/Gagal melakukan auto-import/)).toBeVisible();
   });
 
-  test("TC-KK-012: parameter bulan tidak valid tidak membuat halaman error 500", async ({ dashboardPage }) => {
+  test("TC-KK-012: [Negatif] parameter bulan tidak valid tidak membuat halaman error 500", async ({ dashboardPage }) => {
     const response = await dashboardPage.goto("bukan-bulan");
     expect(response?.status()).toBeLessThan(500);
   });
 });
 
 test.describe("Keuangan Kebun · edge", () => {
-  test("TC-KK-013: bulan tanpa transaksi: tabel kosong dan angka Rp 0", async ({ dashboardPage }) => {
+  test("TC-KK-013: [Edge] bulan tanpa transaksi: tabel kosong dan angka Rp 0", async ({ dashboardPage }) => {
     await dashboardPage.goto("1990-01");
     await expect(dashboardPage.recentTransactions).toContainText("Belum ada transaksi untuk filter ini.");
     await expect(dashboardPage.noExpenseMessage).toBeVisible();
     await expect(dashboardPage.main).toContainText(rupiah("0"));
   });
 
-  test("TC-KK-014: tampilan ponsel 375px tidak melebar ke samping", async ({ page, dashboardPage }) => {
+  test("TC-KK-014: [Edge] tampilan ponsel 375px tidak melebar ke samping", async ({ page, dashboardPage }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await dashboardPage.goto();
     await expect(dashboardPage.heading).toBeVisible();

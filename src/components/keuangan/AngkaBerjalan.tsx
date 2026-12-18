@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatIDR } from "./MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 
 // Angka yang "berjalan" dari 0 ke nilai akhir saat halaman dibuka (default: format rupiah).
 export default function AngkaBerjalan({ nilai, format = formatIDR }: { nilai: number; format?: (n: number) => string }) {

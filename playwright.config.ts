@@ -13,7 +13,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
-  expect: { timeout: 15_000 },
+  // toleransi kecil untuk perbedaan anti-aliasing; perubahan tata letak tetap tertangkap
+  expect: { timeout: 15_000, toHaveScreenshot: { maxDiffPixelRatio: 0.01, stylePath: "e2e/support/screenshot.css" } },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: BASE_URL,

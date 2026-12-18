@@ -9,6 +9,7 @@ export class HomeDashboardPage extends BasePage {
   readonly lampScheduleCard: Locator;
   readonly newLampScheduleCard: Locator;
   readonly financeCard: Locator;
+  readonly menu: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -19,6 +20,7 @@ export class HomeDashboardPage extends BasePage {
     this.lampScheduleCard = page.getByRole("link", { name: /Jadwal Lampu Naga/ }).filter({ hasNotText: /\(Baru\)/ });
     this.newLampScheduleCard = page.getByRole("link", { name: /Jadwal Lampu Naga \(Baru\)/ });
     this.financeCard = page.getByRole("link", { name: /Keuangan & Analitik/ });
+    this.menu = page.locator("section", { has: this.financeCard });
   }
 
   async goto() {

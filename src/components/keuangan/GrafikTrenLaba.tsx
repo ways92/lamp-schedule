@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
-import { formatIDR } from "./MetrikKeuangan";
+import { formatIDR } from "@/lib/keuangan/format";
 
 interface LineData {
   key: string; // YYYY-MM

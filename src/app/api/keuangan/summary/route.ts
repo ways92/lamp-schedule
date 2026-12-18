@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
-import { getSummaryKeuangan } from "@/actions/keuangan-actions";
+import { ringkasanBulan } from "@/lib/keuangan/server/ringkasan";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    const summary = await getSummaryKeuangan(bulan);
+    const summary = await ringkasanBulan(bulan);
     return NextResponse.json(summary);
   } catch (error) {
     console.error(error); // detail hanya di log server, jangan dikirim ke browser

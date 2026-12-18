@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/authOptions";
-import { bacaXlsxTransaksi, kunciTransaksi } from "@/lib/keuangan/impor/xlsxTransaksi";
-import { kunciTerdaftar } from "@/lib/keuangan/impor/transaksiTerdaftar";
+import { bacaXlsxTransaksi } from "@/lib/keuangan/impor/xlsxTransaksi";
+import { tandaiBarisImpor } from "@/lib/keuangan/server/impor";
 
 const MAKS_UKURAN = 5 * 1024 * 1024;
 const MAKS_BARIS = 2000;
@@ -21,17 +21,7 @@ export async function POST(req: Request) {
     const baris = await bacaXlsxTransaksi(await file.arrayBuffer());
     if (baris.length > MAKS_BARIS) return NextResponse.json({ error: `Maksimal ${MAKS_BARIS} baris per impor` }, { status: 400 });
 
-    const terdaftar = await kunciTerdaftar(baris.filter((b) => b.tanggal).map((b) => b.tanggal!));
-    const pertama = new Map<string, number>(); // kunci -> nomor baris pertama di file
-    return NextResponse.json({
-      baris: baris.map((b) => {
-        if (b.masalah) return { ...b, sudahAda: false, gandaDengan: null };
-        const k = kunciTransaksi({ ...b, tanggal: b.tanggal!, tipe: b.tipe! });
-        const gandaDengan = pertama.get(k) ?? null;
-        if (gandaDengan === null) pertama.set(k, b.baris);
-        return { ...b, sudahAda: terdaftar.has(k), gandaDengan };
-      }),
-    });
+    return NextResponse.json({ baris: await tandaiBarisImpor(baris) });
   } catch (error) {
     return NextResponse.json({ error: `Gagal membaca file: ${(error as Error).message}` }, { status: 400 });
   }

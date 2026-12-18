@@ -18,6 +18,8 @@
 | `npm run test:e2e -- -g "TC-BT-005"` | Satu test lewat ID-nya |
 | `npm run test:e2e -- tests/finance-dashboard.spec.ts` | Satu file |
 | `npx playwright show-report` | Buka laporan HTML hasil terakhir |
+| `npm run test:visual` | Hanya visual regression (bandingkan tampilan dengan acuan) |
+| `npm run test:visual:update` | Perbarui screenshot acuan setelah perubahan tampilan yang disengaja |
 
 ## Struktur folder (Page Object Model)
 
@@ -37,10 +39,14 @@ e2e/
 │   ├── auth.setup.ts           ← login sekali sebelum semua test
 │   └── cleanup.teardown.ts     ← hapus sisa data uji setelah semua test
 └── tests/                      ← SPEC: "apa" yang diuji (skenario + pengecekan)
-    ├── transaction-ledger.spec.ts   TC-BT-001–028
+    ├── transaction-ledger.spec.ts   TC-BT-001–030
     ├── finance-dashboard.spec.ts    TC-KK-001–014
-    ├── home-dashboard.spec.ts       TC-HD-001–006
-    └── unauthenticated.spec.ts      TC-TL-001–006
+    ├── home-dashboard.spec.ts       TC-HD-001–007
+    ├── jadwal-lampu.spec.ts         TC-JL-001–006
+    ├── guide.spec.ts                TC-PB-001–010
+    ├── unauthenticated.spec.ts      TC-TL-001–008
+    ├── visual.spec.ts               TC-VR-001–008
+    └── visual.spec.ts-snapshots/    ← screenshot acuan visual regression (lokal, tidak di-commit)
 ```
 
 Urutan project di [playwright.config.ts](../playwright.config.ts):
@@ -56,7 +62,7 @@ Urutan project di [playwright.config.ts](../playwright.config.ts):
 import { test, expect } from "../fixtures";
 import { createTransaction, rupiah } from "../support/test-data";
 
-test("TC-BT-029: contoh judul dalam bahasa Indonesia", async ({ ledgerPage, request }) => {
+test("TC-BT-031: [Positif] contoh judul dalam bahasa Indonesia", async ({ ledgerPage, request }) => {
   await createTransaction(request, { keterangan: "contoh", jumlah: 50_000 }); // siapkan data
   await ledgerPage.goto();                                                    // buka halaman
   await expect(ledgerPage.row("contoh")).toContainText(rupiah("50.000"));     // cek hasil
@@ -69,7 +75,8 @@ Butuh elemen baru? Tambahkan sebagai `readonly` locator di constructor page obje
 
 ## Konvensi
 - Nama file, class, fungsi, variabel, dan project memakai bahasa Inggris (`LedgerPage`, `createTransaction`, `cleanup`).
-- Judul test memakai bahasa Indonesia dan diawali ID test case: `TC-BT-xxx` (Buku Transaksi), `TC-KK-xxx` (Keuangan Kebun), `TC-TL-xxx` (tanpa login), `TC-HD-xxx` (halaman depan).
+- Judul test memakai bahasa Indonesia dan diawali ID test case: `TC-BT-xxx` (Buku Transaksi), `TC-KK-xxx` (Keuangan Kebun), `TC-TL-xxx` (tanpa login), `TC-HD-xxx` (halaman depan), `TC-JL-xxx` (Jadwal Lampu baru), `TC-PB-xxx` (Panduan Budidaya), `TC-VR-xxx` (visual regression).
+- Setelah ID, tulis kategorinya dalam kurung siku: `[Positif]`, `[Negatif]`, atau `[Edge]`. Contoh: `TC-BT-012: [Negatif] simpan form kosong ...`. Positif = alur normal berhasil, Negatif = input/akses salah harus ditolak, Edge = kasus batas (kosong, sangat besar, layar sempit, data tak lazim).
 - ID baru melanjutkan nomor terakhir di file-nya. ID lama jangan diubah agar laporan tetap bisa dibandingkan.
 - Kelompokkan test dengan `test.describe("<Halaman> · positif | negatif | edge")`.
 
@@ -83,7 +90,27 @@ Butuh elemen baru? Tambahkan sebagai `readonly` locator di constructor page obje
 ## Cakupan
 | File | Isi |
 |---|---|
-| `transaction-ledger.spec.ts` | Positif: catat/edit/hapus, filter + chip + reset, rentang tanggal, ringkasan per akun, bulk delete per halaman & lintas halaman, ekspor & impor Excel. Negatif: validasi form, batal, file bukan .xlsx, impor ganda, API menolak data salah. Edge: hasil kosong, 200 karakter, nominal besar, centang lintas halaman, ganti filter mengosongkan centang, ukuran halaman, transaksi tanpa akun, parameter akun aneh, layar 375px. |
+| `transaction-ledger.spec.ts` | Positif: catat/edit/hapus, filter + chip + reset, rentang tanggal, ringkasan per akun, bulk delete per halaman & lintas halaman, ekspor & impor Excel. Negatif: validasi form, batal, file bukan .xlsx, impor ganda, API menolak data salah, sesi habis saat halaman terbuka (hapus ditolak middleware, baris tetap ada), pesan "silakan login ulang" dari server action (respons action di-mock). Edge: hasil kosong, 200 karakter, nominal besar, centang lintas halaman, ganti filter mengosongkan centang, ukuran halaman, transaksi tanpa akun, parameter akun aneh, layar 375px. |
 | `finance-dashboard.spec.ts` | Positif: header, metrik, tabel terbaru (tanpa Aksi), rincian pengeluaran, navigasi bulan, strip laba bulanan, Lihat semua, Laporan, Impor dari Jurnal. Negatif: impor gagal, bulan tidak valid. Edge: bulan kosong, layar 375px. |
-| `home-dashboard.spec.ts` | Logika status lampu (nyala/istirahat/terjadwal/kosong, batas hari WIB), sapaan, ringkasan, kartu menu, layar 375px. |
-| `unauthenticated.spec.ts` | Halaman & API menolak tanpa login, login salah, validasi email. |
+| `home-dashboard.spec.ts` | Logika status lampu (nyala/istirahat/terjadwal/kosong, batas hari WIB), sapaan, ringkasan, kartu menu termasuk Jadwal Lampu (Baru), layar 375px. |
+| `jadwal-lampu.spec.ts` | Status malam ini, form siklus baru + pratinjau tanggal, tab tahun, ikon aksi + tooltip, pita siklus, layar 390px. Tidak menekan Simpan. |
+| `guide.spec.ts` | Logika potongan & rangkuman abstrak jurnal, halaman Panduan, rangkuman jurnal, ganti bahasa Indonesia/English, id jurnal tidak valid. |
+| `unauthenticated.spec.ts` | Halaman & API menolak tanpa login, login salah, validasi email, header keamanan, pesan login yang sama untuk email tak terdaftar. |
+| `visual.spec.ts` | Screenshot pembanding: Keuangan & Buku Transaksi (desktop + 375px), form Catat transaksi, kartu menu halaman depan, form siklus Jadwal Lampu, halaman login. |
+
+## Visual regression
+
+Test `visual.spec.ts` memotret halaman lalu membandingkannya piksel demi piksel dengan screenshot acuan di `e2e/tests/visual.spec.ts-snapshots/`. Test gagal kalau lebih dari 1% piksel berbeda (`maxDiffPixelRatio` di [playwright.config.ts](../playwright.config.ts)).
+
+### Alur kerja
+1. **Pertama kali** (belum ada acuan): jalankan `npm run test:visual:update`. Periksa gambar yang dibuat. Acuan disimpan lokal saja (masuk `.gitignore`), jadi tiap mesin membuat acuannya sendiri.
+2. **Setiap perubahan kode**: jalankan `npm run test:e2e` (visual ikut jalan) atau `npm run test:visual` saja.
+3. **Kalau gagal**: buka `npx playwright show-report`. Di test yang gagal ada tiga gambar: *Expected* (acuan), *Actual* (sekarang), dan *Diff* (piksel yang berbeda ditandai merah). Pakai slider untuk membandingkan.
+   - Perubahan **tidak disengaja**: itu regresi. Perbaiki kodenya.
+   - Perubahan **disengaja** (mis. desain baru): jalankan `npm run test:visual:update`, lalu periksa gambar barunya.
+
+### Supaya hasilnya stabil
+- Yang difoto hanya bagian yang isinya tetap: data uji Januari 2001, kartu menu, form kosong, dan halaman login. Sapaan, status lampu, laba bulan ini, dan jurnal dari OpenAlex tidak difoto karena berubah menurut waktu dan data asli.
+- Animasi CSS dimatikan dan kursor ketik disembunyikan saat memotret (bawaan `toHaveScreenshot`). `reducedMotion: "reduce"` membuat angka berjalan langsung menampilkan nilai akhir.
+- Acuan bergantung pada OS: nama file berakhiran `-darwin.png` (macOS) atau `-linux.png` (Linux/CI). Kalau test dijalankan di OS lain, buat acuannya dulu di OS itu dengan `npm run test:visual:update`.
+- Halaman baru yang mau difoto: tambahkan test `TC-VR-xxx` di `visual.spec.ts`. Pastikan datanya dibuat lewat `support/test-data.ts`, dan tunggu konten utamanya tampil (`expect(...).toBeVisible()`) sebelum `toHaveScreenshot`.
