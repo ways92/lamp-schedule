@@ -1,4 +1,5 @@
 // Pemanggil /api/keuangan/* dari browser. Hook memakai fungsi di sini, komponen tidak memanggil fetch sendiri.
+import { kecilkanFoto } from "@/lib/keuangan/kecilkanFoto";
 import type { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 import type { CreateTransaksiInput } from "@/lib/keuangan/validasi";
 
@@ -76,7 +77,7 @@ export const simpanTransaksi = (data: CreateTransaksiInput, id?: string) =>
 
 export async function unggahBukti(file: File) {
   const fd = new FormData();
-  fd.append("file", file);
+  fd.append("file", await kecilkanFoto(file));
   return (await minta<{ url: string }>("/api/upload", { method: "POST", body: fd }, "Gagal mengunggah gambar")).url;
 }
 

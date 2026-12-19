@@ -63,6 +63,25 @@ async function main() {
   assert.equal(rows[4].jumlah, 0);
   assert.equal(rows[4].masalah, null);
 
+  // Sheet lama: pengeluaran ditulis minus, kategori hanya IN/OUT
+  const wbLama = new ExcelJS.Workbook();
+  const lama = wbLama.addWorksheet("februari-april 2026");
+  lama.addRow(["Tanggal", "Deskripsi", "Jumlah", "Kategori", "Balance Expected (Catatan)", "Balance Actual (Bank/Kas)", "Selisih (Variance)", "Note"]);
+  const tglLama = new Date(Date.UTC(2026, 1, 16));
+  lama.addRow([tglLama, "celana kerja lek no", 3, "OUT", -85000, -85000]); // 2
+  lama.addRow([tglLama, "upah liga", null, "OUT", "-Rp 100,000", "Rp 0"]); // 3: belum dibayar
+  lama.addRow([tglLama, "unduh naga", null, "IN", -5000, -5000]); // 4: uang masuk minus tetap ditolak
+  lama.addRow([tglLama, null, null, "IN", null, null]); // 5: baris siap isi dilewati
+  const hasilLama = await bacaXlsxTransaksi((await wbLama.xlsx.writeBuffer()) as ArrayBuffer);
+  assert.deepEqual(
+    hasilLama.map((r) => [r.baris, r.tipe, r.jumlahEkspektasi, r.jumlah, r.masalah]),
+    [
+      [2, "PENGELUARAN", 85000, 85000, null],
+      [3, "PENGELUARAN", 100000, 0, null],
+      [4, "PEMASUKAN", -5000, -5000, "Uang masuk tidak boleh minus"],
+    ],
+  );
+
   // Pulang-pergi: ekspor -> impor harus menghasilkan data yang sama (termasuk kategori kebun & kunci anti-dobel)
   const asli = [
     { tanggal: new Date("2026-09-03T12:00:00Z"), tipe: "PEMASUKAN" as const, kategori: "PENJUALAN_BIBIT" as const, akun: "DEBIT" as const, jumlahEkspektasi: 11214000, jumlah: 8214000, keterangan: "bibit naga merah" },

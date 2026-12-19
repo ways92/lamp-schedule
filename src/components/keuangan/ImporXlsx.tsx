@@ -38,7 +38,7 @@ export default function ImporXlsx({ onSuccess }: { onSuccess: () => void }) {
         <div className="min-w-0">
           <div className="truncate text-stone-800">{k || "—"}</div>
           {b.masalah ? (
-            <div className="text-[11px] font-semibold text-pink-700">{b.masalah}</div>
+            <div className="whitespace-normal text-[11px] font-semibold text-pink-700">{b.masalah}</div>
           ) : b.sudahAda ? (
             <div className="text-[11px] font-semibold text-amber-700">Sudah ada di Buku Transaksi</div>
           ) : b.gandaDengan !== null ? (

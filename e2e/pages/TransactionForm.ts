@@ -14,6 +14,9 @@ export class TransactionForm {
   readonly saveChangesButton: Locator;
   readonly cancelButton: Locator;
   readonly validationErrors: Locator;
+  readonly photoInput: Locator;
+  readonly photoPreview: Locator;
+  readonly removePhotoButton: Locator;
 
   constructor(readonly page: Page) {
     this.root = page.locator(".ant-modal", { has: page.getByRole("heading", { name: /Catat transaksi|Edit transaksi/ }) });
@@ -25,6 +28,9 @@ export class TransactionForm {
     this.saveNewButton = this.root.getByRole("button", { name: "Simpan transaksi" });
     this.saveChangesButton = this.root.getByRole("button", { name: "Simpan perubahan" });
     this.cancelButton = this.root.getByRole("button", { name: "Batal" });
+    this.photoInput = this.root.locator("input[type=file]");
+    this.photoPreview = this.root.getByRole("img", { name: "Pratinjau bukti" });
+    this.removePhotoButton = this.root.getByRole("button", { name: "Hapus foto" });
     this.validationErrors = this.root.getByRole("alert");
   }
 

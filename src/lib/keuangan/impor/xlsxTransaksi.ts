@@ -138,7 +138,8 @@ export async function bacaXlsxTransaksi(data: ArrayBuffer): Promise<BarisImpor[]
     const kodeKategori = teks(ambil("kategori")).toUpperCase();
     const ekspektasiMentah = parseRupiah(ambil("ekspektasi"));
     const aktualMentah = parseRupiah(ambil("aktual"));
-    if (!deskripsi && !kodeKategori && ekspektasiMentah === null && aktualMentah === null) continue;
+    // baris kosong, termasuk baris siap isi yang baru berisi tanggal / IN / OUT
+    if (!deskripsi && ekspektasiMentah === null && aktualMentah === null) continue;
 
     const tglSel = parseTanggal(ambil("tanggal"));
     if (tglSel) tanggalTerakhir = tglSel;
@@ -146,8 +147,10 @@ export async function bacaXlsxTransaksi(data: ArrayBuffer): Promise<BarisImpor[]
 
     const kode = kodeKategori.match(/^(IN|OUT)\b\s*(CASH|DEBIT)?/);
     const tipe = kode ? (kode[1] === "IN" ? TipeTransaksi.PEMASUKAN : TipeTransaksi.PENGELUARAN) : null;
-    const jumlah = aktualMentah ?? 0;
-    const jumlahEkspektasi = ekspektasiMentah ?? jumlah;
+    // Sheet lama menulis pengeluaran sebagai angka minus (OUT -85000). Arah uang sudah ada di `tipe`, jadi minusnya dibuang.
+    const tanpaMinus = (n: number) => (tipe === TipeTransaksi.PENGELUARAN ? Math.abs(n) : n);
+    const jumlah = tanpaMinus(aktualMentah ?? 0);
+    const jumlahEkspektasi = tanpaMinus(ekspektasiMentah ?? jumlah);
     const note = teks(ambil("note"));
 
     hasil.push({
@@ -163,10 +166,10 @@ export async function bacaXlsxTransaksi(data: ArrayBuffer): Promise<BarisImpor[]
         ? "Tanggal kosong"
         : !tipe
           ? `Kategori "${kodeKategori || "-"}" bukan IN/OUT`
-          : jumlahEkspektasi < 1
-            ? "Jumlah catatan (expected) harus minimal Rp 1"
-            : jumlah < 0 || jumlahEkspektasi < 0
-              ? "Jumlah negatif"
+          : jumlah < 0 || jumlahEkspektasi < 0
+            ? "Uang masuk tidak boleh minus"
+            : jumlahEkspektasi < 1
+              ? "Jumlah catatan (expected) harus minimal Rp 1"
               : null,
     });
   }

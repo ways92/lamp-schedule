@@ -40,6 +40,7 @@ Env wajib: `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
 | `/keuangan` | `src/app/keuangan/page.tsx` | **server** | Dashboard keuangan per bulan (`?bulan=YYYY-MM`) |
 | `/keuangan/transaksi` | `src/app/keuangan/transaksi/page.tsx` | client | Daftar + CRUD transaksi |
 | `/keuangan/laporan` | `src/app/keuangan/laporan/page.tsx` | **server** | Laporan siap cetak (A4) per bulan (`?bulan=YYYY-MM`) |
+| `/sawo` | `src/app/sawo/page.tsx` | **server** | **Publik, tanpa login.** Daftar pembayaran sawo & pelem (§4.10) |
 
 ### API Routes
 
@@ -59,7 +60,9 @@ Semua route di bawah `/api/keuangan` dan `/api/upload` memeriksa `getServerSessi
 | `POST /api/keuangan/impor/pratinjau` | form-data `file` (.xlsx, ≤ 5 MB, ≤ 2000 baris) | `bacaXlsxTransaksi` + `kunciTerdaftar` | `{ baris: BarisImpor & { sudahAda, gandaDengan }[] }`, tidak menyimpan |
 | `POST /api/keuangan/impor` | body `{ baris: [{ tanggal "YYYY-MM-DD", tipe, kategori, akun (CASH/DEBIT/null), jumlahEkspektasi, jumlah, keterangan }] }` | `prisma.transaksi.createMany` | `{ disimpan, dilewati }`, `201` |
 | `GET /api/keuangan/ekspor` | `tipe`, `kategori`, `bulan`, `startDate`+`endDate` (≤ 20.000 baris) | `whereTransaksi` + `tulisXlsxTransaksi` | file `.xlsx` (unduhan) |
-| `POST /api/upload` | form-data `file` | — | `{ url }` (**mock**, lihat §4.7) |
+| `POST /api/upload` | form-data `file` (JPEG, ≤ 1 MB; dari form selalu ≤ 150 KB) | `simpanFoto` | `{ url: "/api/foto/<id>" }`, `201` |
+| `GET /api/sawo` | — | `dataSawo` | **Publik.** `{ belum, sudah }`, isi sama dengan `/sawo` (§4.10) |
+| `GET /api/foto/[id]` | — | `ambilFoto`, `fotoPublik` | `image/jpeg`; `404` bila tidak ada **atau** tidak berizin (§4.7) |
 
 Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server action `deleteTransaksi` dari `TabelTransaksi`. Hapus **banyak** (bulk) lewat `DELETE /api/keuangan/transaksi` (dengan cek sesi).
 
@@ -87,6 +90,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 
 ### Middleware (`src/middleware.ts`)
 - Matcher: semua path kecuali `_next`, `api/auth`, `images`, `favicon.ico`.
+- Halaman di `src/lib/halamanPublik.ts` (`/sawo` dan `/api/sawo`, harus sama persis) dilewatkan tanpa cek login. `/api/foto/*` juga dilewatkan karena memeriksa izinnya sendiri (§4.7).
 - Belum login & bukan `/login`/`/register` → redirect `/login`.
 - Sudah login & membuka `/login`/`/register` → redirect `/lamp-schedule`.
 - Error saat baca token → redirect `/login`.
@@ -94,6 +98,7 @@ Hapus **satu** transaksi tidak lewat API; dipanggil langsung sebagai server acti
 - Aset di `public/` selain folder `images/` dan `favicon.ico` (misal `favicon-dragon.png`) ikut kena middleware.
 
 ### Auto-logout (`src/components/auth/AutoLogout.tsx`, dipasang di root layout)
+- Tidak berjalan di halaman publik (`halamanPublik`).
 - Status `unauthenticated` di halaman selain login/register → `router.push("/login")`.
 - Memasang timer sampai `session.expires`; saat habis → toast "Sesi telah berakhir", 3 detik kemudian `signOut`.
 
@@ -174,7 +179,7 @@ Animasi masuk memakai kelas `anim-rise`, `anim-grow-x`, `anim-grow-y` di `global
 - `tanggal` dipreproses ke `Date`.
 - `jumlah` ≥ 0; `jumlahEkspektasi` ≥ **1** (wajib diisi).
 - `keterangan` maks 200 karakter, boleh null.
-- `buktiUrl` URL valid, atau kosong/null.
+- `buktiUrl` `/api/foto/<id>` (hasil upload), atau kosong/null. URL luar ditolak.
 
 **Halaman daftar:**
 - Tampilan (desain ulang Desember 2026, gaya sama dengan dashboard): judul "Buku Transaksi", tombol "Catat transaksi".
@@ -236,7 +241,7 @@ Aturan baca (format spreadsheet "Totalan"):
 - Sheet pertama. Baris header dicari di 40 baris teratas lewat judul kolom: `Tanggal`, `Deskripsi`, `Kategori`, `Balance Expected`/`Balance Actual` (+ opsional `Note`). Baris ringkasan di atas header dilewati; kolom `Jumlah` dan `Selisih` diabaikan.
 - Sel tanggal kosong memakai tanggal baris sebelumnya (sel yang di-merge). Baris tanpa tanggal sama sekali (mis. "Saldo awal") ditandai tidak bisa diimpor.
 - `Kategori`: `IN …` → `PEMASUKAN`, `OUT …` → `PENGELUARAN`; `CASH`/`DEBIT` hanya ditampilkan (model `Transaksi` belum punya kolom akun).
-- `Balance Expected` → `jumlahEkspektasi` (wajib ≥ 1, sama dengan form), `Balance Actual` → `jumlah`. Angka boleh berupa angka, rumus, atau teks seperti `Rp 1,485,000.00` / `1.485.000`.
+- `Balance Expected` → `jumlahEkspektasi` (wajib ≥ 1, sama dengan form), `Balance Actual` → `jumlah`. Pengeluaran (`OUT`) yang ditulis minus seperti di sheet lama dibaca sebagai nominal biasa; uang masuk minus ditolak. Angka boleh berupa angka, rumus, atau teks seperti `Rp 1,485,000.00` / `1.485.000`.
 - Akun dibaca dari kolom Kategori (`IN CASH` → CASH, `OUT DEBIT` → DEBIT; `IN`/`OUT` saja → null) dan ikut disimpan.
 - `keterangan` = Deskripsi + " · " + Note, maksimal 200 karakter.
 - Kategori kebun ditebak dari deskripsi (`tebakKategori`, daftar kata kunci di parser), lalu bisa diubah per baris. Opsi kategori memakai `OPSI_KATEGORI` di `validations/keuangan.ts`.
@@ -256,7 +261,14 @@ Tombol **Ekspor Excel** mengunduh `/api/keuangan/ekspor?<filter aktif>`. Ditulis
 
 ### 4.7 Upload Bukti Struk
 
-`POST /api/upload` **belum menyimpan file**: hanya mengecek ada `file`, lalu mengembalikan salah satu dari 3 URL Unsplash secara acak. Validasi tipe file (JPG/PNG) hanya di client.
+**File:** `src/lib/keuangan/kecilkanFoto.ts` (browser), `src/app/api/upload/route.ts`, `src/app/api/foto/[id]/route.ts`, `src/lib/keuangan/server/foto.ts`.
+
+- Browser menerima JPG/PNG, mengecilkannya sampai **≤ 150 KB** (sisi terpanjang 1600 px; kualitas lalu ukuran diturunkan bila perlu) dan menggambar ulang sebagai JPEG. Foto besar tidak ditolak. Metadata asli (termasuk lokasi GPS) tidak ikut terkirim.
+- Server memeriksa login, ukuran, dan isi file (harus JPEG), lalu menyimpan ke tabel `FotoBukti`. Tidak butuh layanan atau env tambahan.
+- `Transaksi.buktiUrl` berisi `/api/foto/<id>` tanpa domain, jadi sama di localhost dan production.
+- Tombol **Hapus foto** di form mengosongkan `buktiUrl`; berlaku setelah Simpan. Foto langsung tidak bisa dibuka tanpa login, dan isinya dibersihkan lewat aturan foto tak terpakai di bawah.
+- Izin `GET /api/foto/[id]`: user login boleh semua foto; tanpa login hanya foto transaksi yang cocok dengan `whereBuahPublik` (tampil di `/sawo`). Middleware melewatkan path ini, jadi **pemeriksaan di route tidak boleh dihapus**.
+- Setiap upload juga menghapus foto berumur > 1 hari yang tidak dirujuk transaksi mana pun (form dibatalkan, foto diganti, transaksi dihapus).
 
 ### 4.8 Insight Otomatis (`generateInsight`)
 
@@ -276,6 +288,16 @@ Di `src/lib/keuangan/kalkulasi/prediksi.ts`, dengan jendela histori = 3 bulan se
 - `jadwalPupuk`: tanggal **10 dan 24** bulan target, biaya = rata-rata per transaksi `PUPUK` (default **1.500.000**).
 
 Catatan: dashboard memanggilnya dengan bulan **aktif**, bukan bulan depan; judul panel menyebut bulan aktif ("Perkiraan {bulan}").
+
+### 4.10 Data Sawo & Pelem (`/sawo`, publik)
+
+**File:** `src/app/sawo/page.tsx`, `src/components/sawo/DaftarSawo.tsx`, `src/hooks/sawo/useDataSawo.ts`, `src/app/api/sawo/route.ts`, `src/lib/keuangan/server/sawo.ts`.
+
+- Realtime: `useDataSawo` memeriksa `GET /api/sawo` tiap 5 detik selama halaman terlihat, dan langsung saat halaman dibuka kembali. Tidak memakai Pusher, jadi tanpa env tambahan.
+- Sumber: transaksi `PEMASUKAN` yang `keterangan`-nya mengandung "sawo" atau "pelem" (daftar `BUAH` di `sawo.ts`; huruf besar/kecil sama saja), terlama dulu, dibaca ulang setiap halaman dibuka.
+- Tab **Lunas**: `jumlah` > 0 dan ≥ `jumlahEkspektasi`; nominal = `jumlah`. Selain itu tab **Belum**; nominal = sisa (`jumlahEkspektasi − jumlah`). Teks "udah tf"/"belum tf" tidak dipakai. Tab ini juga menampilkan total semua sisa.
+- Accordion: hanya satu item terbuka. Isinya foto dari `buktiUrl`.
+- Siapa pun bisa membukanya: hanya id, nama buah, tanggal, nominal, dan URL foto yang dikirim ke browser. Jangan menambah kolom tanpa sengaja.
 
 ---
 
@@ -320,7 +342,7 @@ Data keuangan (`Transaksi` dan model kebun lain) **tidak punya `userId`**: semua
 | Nilai `pembeli` di `CatatanPanen` | insight saluran jual (cari kata "pengepul"/"langsung") |
 | Format spreadsheet impor / `xlsxTransaksi.ts` | `scripts/cek-impor-xlsx.ts` (perbarui file tiruan & assert), `ImporXlsx.tsx` (tipe `BarisPratinjau`) |
 | Enum `KategoriTransaksi` (tambahan) | `OPSI_KATEGORI` dan daftar `TEBAKAN` di `xlsxTransaksi.ts` |
-| Respon `/api/upload` (`{ url }`) | `FormTransaksi.handleUpload`, validasi `buktiUrl` harus URL |
+| Respon `/api/upload` (`{ url }`) | `FormTransaksi.handleUpload`, validasi `buktiUrl`, `urlFoto`, izin di `/api/foto/[id]` |
 
 ---
 
@@ -338,7 +360,7 @@ Dicatat agar tidak dikira bug baru dan agar tidak "diperbaiki" setengah jalan.
 8. ~~Server action keuangan tanpa cek sesi~~ — sudah diperbaiki: setiap fungsi yang diekspor di `src/actions/keuangan-actions.ts` memanggil `wajibLogin()` lebih dulu. **Fungsi baru di file itu wajib melakukan hal yang sama.**
 9. **Kepemilikan jadwal:** `deleteSchedule` dan `updateSchedule` cek login tapi tidak cek `authorId`, sehingga user bisa menghapus/mengubah jadwal user lain bila tahu id-nya.
 10. `updateSchedule` memakai `dayjs.utc` lalu `tz`, sedangkan `addSchedule` memakai `dayjs.tz` langsung. Hasilnya sama untuk input jam 12 siang dari UI; hati-hati bila format input berubah.
-11. Upload struk masih mock (§4.7).
+11. ~~Upload struk masih mock~~ — sudah diperbaiki: foto disimpan di tabel `FotoBukti` (§4.7).
 12. Data keuangan dipakai bersama oleh semua user (§5).
 13. `AutoLogout` dan `LogoutButton` memanggil `signOut` lalu `router.push` — ada redirect ganda, perilaku normal saat ini.
 14. Transaksi hasil auto-import punya `jumlahEkspektasi = 0`; karena edit/hapus di-disable untuk `sumberAuto`, ini tidak bentrok dengan validasi ≥ 1.

@@ -14,6 +14,8 @@ export const temaKeuangan: ThemeConfig = {
       textHoverBg: "#e7e5e4",
       textTextHoverColor: "#1c1917",
     },
+    // bawaan antd diturunkan dari colorPrimary (hitam), sehingga teks baris tercentang tidak terbaca
+    Table: { rowSelectedBg: "#f5f5f4", rowSelectedHoverBg: "#e7e5e4" },
     Segmented: {
       itemHoverBg: "rgba(28, 25, 23, 0.12)",
       itemHoverColor: "#1c1917",

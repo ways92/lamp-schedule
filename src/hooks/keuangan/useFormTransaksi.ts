@@ -73,6 +73,12 @@ export function useFormTransaksi({ visible, initialData, onSuccess, onClose }: O
     return true;
   };
 
+  /** Kosongkan foto di form. Baru berlaku di database setelah transaksi disimpan. */
+  const hapusFoto = () => {
+    setValue("buktiUrl", "");
+    setPreviewUrl(null);
+  };
+
   const tutup = () => {
     reset();
     setPreviewUrl(null);
@@ -104,7 +110,7 @@ export function useFormTransaksi({ visible, initialData, onSuccess, onClose }: O
 
   return {
     form, simpan, tutup, loading,
-    unggah, uploading, previewUrl,
+    unggah, hapusFoto, uploading, previewUrl,
     gantiTipe, isPemasukan: tipe === TipeTransaksi.PEMASUKAN, opsiKategori: opsiKategori(tipe), selisih,
     isEdit: !!initialData,
   };

@@ -3,7 +3,7 @@ import { test, expect } from "../fixtures";
 import { bacaXlsxTransaksi, tulisXlsxTransaksi } from "../../src/lib/keuangan/impor/xlsxTransaksi";
 import {
   PREFIX, START_DATE, END_DATE, rupiah, testDate,
-  createTransaction, cleanupTestData, assertTestWindowSafe, guardBulkDelete,
+  createTransaction, uploadPhoto, cleanupTestData, assertTestWindowSafe, guardBulkDelete,
 } from "../support/test-data";
 
 // Halaman Buku Transaksi. ID test case: TC-BT-xxx
@@ -165,6 +165,75 @@ test.describe("Buku Transaksi · positif", () => {
     await expect(ledgerPage.row("impor kas")).toContainText("IN CASH");
     await expect(ledgerPage.row("impor tanpa akun")).toContainText("OUT · ?");
     await expect(ledgerPage.accountCard("Belum ada akun")).toContainText(rupiah("150.000"));
+  });
+});
+
+test.describe("Buku Transaksi · hapus foto", () => {
+  test("TC-BT-032: [Positif] foto bisa dikosongkan; batal tidak menghapus, simpan menghapus", async ({ ledgerPage, request }) => {
+    const buktiUrl = await uploadPhoto(request);
+    const id = await createTransaction(request, { keterangan: "punya foto", buktiUrl });
+    const fotoTersimpan = async () => {
+      const res = await request.get(`/api/keuangan/transaksi?startDate=${START_DATE}&endDate=${END_DATE}`);
+      return (await res.json()).data.find((t: { id: string }) => t.id === id).buktiUrl;
+    };
+    await ledgerPage.goto();
+
+    const form = ledgerPage.form;
+    await ledgerPage.editRow("punya foto");
+    await form.removePhotoButton.click();
+    await expect(form.photoPreview).toHaveCount(0);
+    await expect(form.removePhotoButton).toHaveCount(0);
+    await form.cancelButton.click();
+    await expect(form.root).toBeHidden();
+    expect(await fotoTersimpan()).toBe(buktiUrl);
+
+    await ledgerPage.editRow("punya foto");
+    await form.removePhotoButton.click();
+    await form.saveChangesButton.click();
+    await expect(form.root).toBeHidden();
+    expect(await fotoTersimpan()).toBeNull();
+  });
+});
+
+test.describe("Buku Transaksi · foto besar", () => {
+  test("TC-BT-033: [Edge] foto sangat besar tidak ditolak, diperkecil jadi maksimal 150 KB", async ({ page, ledgerPage, request }) => {
+    await ledgerPage.goto();
+    // bintik acak = gambar yang paling sulit dikompres
+    const base64 = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 3000;
+      canvas.height = 4000;
+      const ctx = canvas.getContext("2d")!;
+      const piksel = ctx.createImageData(canvas.width, canvas.height);
+      for (let i = 0; i < piksel.data.length; i++) piksel.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+      ctx.putImageData(piksel, 0, 0);
+      return canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+    });
+    const buffer = Buffer.from(base64, "base64");
+    expect(buffer.length).toBeGreaterThan(5 * 1024 * 1024);
+
+    const form = await ledgerPage.openNewTransactionForm();
+    await form.photoInput.setInputFiles({ name: "besar.jpg", mimeType: "image/jpeg", buffer });
+    await expect(form.photoPreview).toBeVisible();
+    const hasil = await (await request.get((await form.photoPreview.getAttribute("src"))!)).body();
+    expect(hasil.length).toBeLessThanOrEqual(150 * 1024);
+    expect(hasil.length).toBeGreaterThan(50 * 1024); // tidak dikecilkan berlebihan
+    console.log(`[foto] ${(buffer.length / 1e6).toFixed(1)} MB -> ${Math.round(hasil.length / 1024)} KB`);
+  });
+});
+
+test.describe("Buku Transaksi · impor sheet lama", () => {
+  test("TC-BT-031: [Positif] impor Excel: pengeluaran yang ditulis minus bisa disimpan dan baris tercentang terbaca", async ({ ledgerPage }, testInfo) => {
+    const filePath = testInfo.outputPath("sheet-lama.xlsx");
+    await writeFile(filePath, Buffer.from(await tulisXlsxTransaksi([
+      { tanggal: new Date(testDate(15)), tipe: "PENGELUARAN", kategori: "UPAH", akun: null, jumlahEkspektasi: -85_000, jumlah: -85_000, keterangan: `${PREFIX} upah minus` },
+    ])));
+    await ledgerPage.goto();
+    await ledgerPage.uploadImportFile(filePath);
+    await expect(ledgerPage.importSelectedRow.locator("td").first()).toHaveCSS("background-color", "rgb(245, 245, 244)");
+    await ledgerPage.importSaveButton(1).click();
+    await expect(ledgerPage.toast("1 transaksi diimpor")).toBeVisible();
+    await expect(ledgerPage.row("upah minus")).toContainText(/−Rp\s?85\.000/);
   });
 });
 

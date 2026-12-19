@@ -32,6 +32,7 @@ export class LedgerPage extends BasePage {
   readonly importFileInput: Locator;
   readonly importRowCheckboxes: Locator;
   readonly importDuplicateNotice: Locator;
+  readonly importSelectedRow: Locator;
 
   // Modal form catat/edit
   readonly form: TransactionForm;
@@ -60,6 +61,7 @@ export class LedgerPage extends BasePage {
 
     this.importFileInput = page.locator(".ant-modal input[type=file]");
     this.importRowCheckboxes = page.locator(".ant-modal tr.ant-table-row .ant-checkbox-input");
+    this.importSelectedRow = page.locator(".ant-modal tr.ant-table-row-selected");
     this.importDuplicateNotice = page.getByText("Sudah ada di Buku Transaksi");
 
     this.form = new TransactionForm(page);

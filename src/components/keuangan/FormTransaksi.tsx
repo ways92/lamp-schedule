@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Modal, DatePicker, InputNumber, Input, Upload, Button, ConfigProvider } from "antd";
-import { UploadOutlined, LoadingOutlined } from "@ant-design/icons";
+import { DeleteOutlined, UploadOutlined, LoadingOutlined } from "@ant-design/icons";
 import { Controller } from "react-hook-form";
 import { TipeTransaksi, AkunTransaksi } from "@prisma/client";
 import dayjs from "dayjs";
@@ -30,7 +30,7 @@ const Galat = ({ pesan }: { pesan?: string }) =>
 export default function FormTransaksi({ visible, onClose, onSuccess, initialData }: FormTransaksiProps) {
   const {
     form: { control, formState: { errors } },
-    simpan, tutup, loading, unggah, uploading, previewUrl,
+    simpan, tutup, loading, unggah, hapusFoto, uploading, previewUrl,
     gantiTipe, isPemasukan, opsiKategori, selisih, isEdit,
   } = useFormTransaksi({ visible, initialData, onSuccess, onClose });
   const aksen = isPemasukan ? "#15803d" : "#be185d";
@@ -282,23 +282,31 @@ export default function FormTransaksi({ visible, onClose, onSuccess, initialData
             {/* Bukti struk */}
             <div>
               <Label>Foto struk · opsional</Label>
-              <Upload beforeUpload={async (file) => ((await unggah(file)) ? false : Upload.LIST_IGNORE)} showUploadList={false} accept="image/png, image/jpeg" className="block [&_.ant-upload]:!block">
-                <div className="flex items-center gap-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-3 cursor-pointer transition-colors hover:border-stone-900 hover:bg-white hover:shadow-md">
-                  {previewUrl ? (
-                    <img src={previewUrl} alt="Pratinjau bukti" className="h-14 w-14 rounded-xl object-cover ring-1 ring-stone-200" />
-                  ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white border border-stone-200 text-lg text-stone-500">
-                      {uploading ? <LoadingOutlined /> : <UploadOutlined />}
+              <div className="relative">
+                <Upload beforeUpload={async (file) => ((await unggah(file)) ? false : Upload.LIST_IGNORE)} showUploadList={false} accept="image/png, image/jpeg" className="block [&_.ant-upload]:!block">
+                  <div className="flex items-center gap-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-3 cursor-pointer transition-colors hover:border-stone-900 hover:bg-white hover:shadow-md">
+                    {previewUrl ? (
+                      <img src={previewUrl} alt="Pratinjau bukti" className="h-14 w-14 rounded-xl object-cover ring-1 ring-stone-200" />
+                    ) : (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white border border-stone-200 text-lg text-stone-500">
+                        {uploading ? <LoadingOutlined /> : <UploadOutlined />}
+                      </div>
+                    )}
+                    <div className="text-sm">
+                      <div className="font-semibold text-stone-800">
+                        {uploading ? "Mengunggah..." : previewUrl ? "Ganti foto" : "Pilih foto struk"}
+                      </div>
+                      <div className="text-xs text-stone-500">JPG atau PNG</div>
                     </div>
-                  )}
-                  <div className="text-sm">
-                    <div className="font-semibold text-stone-800">
-                      {uploading ? "Mengunggah..." : previewUrl ? "Ganti foto" : "Pilih foto struk"}
-                    </div>
-                    <div className="text-xs text-stone-500">JPG atau PNG</div>
                   </div>
-                </div>
-              </Upload>
+                </Upload>
+                {/* di luar <Upload> supaya klik hapus tidak ikut membuka pemilih file */}
+                {previewUrl && !uploading && (
+                  <Button danger type="text" icon={<DeleteOutlined />} onClick={hapusFoto} className="!absolute inset-y-0 right-3 my-auto">
+                    Hapus foto
+                  </Button>
+                )}
+              </div>
             </div>
 
             {/* Aksi */}

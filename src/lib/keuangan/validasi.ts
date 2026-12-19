@@ -2,6 +2,9 @@
 import { z } from "zod";
 import { TipeTransaksi, KategoriTransaksi, AkunTransaksi } from "@prisma/client";
 
+/** Alamat foto bukti. Sengaja tanpa domain supaya sama di localhost dan production. */
+export const urlFoto = (id: string) => `/api/foto/${id}`;
+
 export const CreateTransaksiSchema = z.object({
     tanggal: z.preprocess((val) => (val instanceof Date ? val : new Date(val as string)), z.date()),
     tipe: z.nativeEnum(TipeTransaksi),
@@ -10,7 +13,7 @@ export const CreateTransaksiSchema = z.object({
     jumlah: z.number().min(0, "Jumlah minimal harus Rp 0"),
     jumlahEkspektasi: z.number().min(1, "Jumlah minimal harus Rp 1"),
     keterangan: z.string().max(200, "Keterangan maksimal 200 karakter").optional().nullable(),
-    buktiUrl: z.string().url("Format bukti URL tidak valid").optional().nullable().or(z.literal("")),
+    buktiUrl: z.string().regex(/^\/api\/foto\/[a-z0-9]+$/, "Foto bukti tidak valid, unggah ulang fotonya").optional().nullable().or(z.literal("")),
 });
 
 export type CreateTransaksiInput = z.infer<typeof CreateTransaksiSchema>;

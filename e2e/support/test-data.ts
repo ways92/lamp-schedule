@@ -25,10 +25,26 @@ export interface TestTransaction {
   jumlah?: number;
   jumlahEkspektasi?: number;
   tanggal?: string;
+  buktiUrl?: string;
 }
 
 /** Tanggal di Januari 2001, jam 12:00 WIB (tetap di hari yang sama untuk zona waktu sekitar Indonesia). */
 export const testDate = (day: number) => `2001-01-${String(day).padStart(2, "0")}T05:00:00.000Z`;
+
+/** Foto PNG 1x1 untuk menguji upload. */
+export const TEST_PHOTO = {
+  name: "nota.png",
+  mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"),
+};
+
+/** Unggah foto JPEG minimal lewat API, kembalikan alamatnya untuk `buktiUrl`. */
+export async function uploadPhoto(request: APIRequestContext): Promise<string> {
+  const file = { name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) };
+  const res = await request.post("/api/upload", { multipart: { file } });
+  expect(res.status(), await res.text()).toBe(201);
+  return (await res.json()).url;
+}
 
 /** Pola teks rupiah, mis. rupiah("1.500.000") cocok dengan "Rp 1.500.000". */
 export const rupiah = (amount: string) => new RegExp(`Rp\\s?${amount.replace(/\./g, "\\.")}`);
@@ -44,6 +60,7 @@ export async function createTransaction(request: APIRequestContext, d: TestTrans
       jumlah: d.jumlah ?? 100_000,
       jumlahEkspektasi: d.jumlahEkspektasi ?? d.jumlah ?? 100_000,
       keterangan: `${PREFIX} ${d.keterangan}`,
+      buktiUrl: d.buktiUrl,
     },
   });
   expect(res.status(), await res.text()).toBe(201);

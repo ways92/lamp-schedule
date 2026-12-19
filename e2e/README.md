@@ -29,6 +29,7 @@ e2e/
 ├── pages/                      ← PAGE OBJECT: "di mana" elemen berada & "bagaimana" berinteraksi
 │   ├── BasePage.ts             ←   hal umum semua halaman (toast, cek layar melebar)
 │   ├── LoginPage.ts            ←   halaman /login
+│   ├── SawoPage.ts             ←   halaman publik /sawo
 │   ├── HomeDashboardPage.ts    ←   halaman depan /dashboard
 │   ├── LedgerPage.ts           ←   halaman Buku Transaksi
 │   ├── TransactionForm.ts      ←   modal form Catat/Edit transaksi (bagian dari LedgerPage)
@@ -41,11 +42,12 @@ e2e/
 │   ├── auth.setup.ts           ← login sekali sebelum semua test
 │   └── cleanup.teardown.ts     ← hapus sisa data uji setelah semua test
 └── tests/                      ← SPEC: "apa" yang diuji (skenario + pengecekan)
-    ├── transaction-ledger.spec.ts   TC-BT-001–030
+    ├── transaction-ledger.spec.ts   TC-BT-001–033
     ├── finance-dashboard.spec.ts    TC-KK-001–014
     ├── home-dashboard.spec.ts       TC-HD-001–007
     ├── jadwal-lampu.spec.ts         TC-JL-001–006
     ├── guide.spec.ts                TC-PB-001–010
+    ├── sawo.spec.ts                 TC-SW-001–013
     ├── unauthenticated.spec.ts      TC-TL-001–008
     ├── visual.spec.ts               TC-VR-001–008
     └── visual.spec.ts-snapshots/    ← screenshot acuan visual regression (lokal, tidak di-commit)
@@ -64,7 +66,7 @@ Urutan project di [playwright.config.ts](../playwright.config.ts):
 import { test, expect } from "../fixtures";
 import { createTransaction, rupiah } from "../support/test-data";
 
-test("TC-BT-031: [Positif] contoh judul dalam bahasa Indonesia", async ({ ledgerPage, request }) => {
+test("TC-BT-099: [Positif] contoh judul dalam bahasa Indonesia", async ({ ledgerPage, request }) => {
   await createTransaction(request, { keterangan: "contoh", jumlah: 50_000 }); // siapkan data
   await ledgerPage.goto();                                                    // buka halaman
   await expect(ledgerPage.row("contoh")).toContainText(rupiah("50.000"));     // cek hasil
@@ -77,7 +79,7 @@ Butuh elemen baru? Tambahkan sebagai `readonly` locator di constructor page obje
 
 ## Konvensi
 - Nama file, class, fungsi, variabel, dan project memakai bahasa Inggris (`LedgerPage`, `createTransaction`, `cleanup`).
-- Judul test memakai bahasa Indonesia dan diawali ID test case: `TC-BT-xxx` (Buku Transaksi), `TC-KK-xxx` (Keuangan Kebun), `TC-TL-xxx` (tanpa login), `TC-HD-xxx` (halaman depan), `TC-JL-xxx` (Jadwal Lampu baru), `TC-PB-xxx` (Panduan Budidaya), `TC-VR-xxx` (visual regression).
+- Judul test memakai bahasa Indonesia dan diawali ID test case: `TC-BT-xxx` (Buku Transaksi), `TC-KK-xxx` (Keuangan Kebun), `TC-TL-xxx` (tanpa login), `TC-HD-xxx` (halaman depan), `TC-JL-xxx` (Jadwal Lampu baru), `TC-PB-xxx` (Panduan Budidaya), `TC-SW-xxx` (Data Sawo), `TC-VR-xxx` (visual regression).
 - Setelah ID, tulis kategorinya dalam kurung siku: `[Positif]`, `[Negatif]`, atau `[Edge]`. Contoh: `TC-BT-012: [Negatif] simpan form kosong ...`. Positif = alur normal berhasil, Negatif = input/akses salah harus ditolak, Edge = kasus batas (kosong, sangat besar, layar sempit, data tak lazim).
 - ID baru melanjutkan nomor terakhir di file-nya. ID lama jangan diubah agar laporan tetap bisa dibandingkan.
 - Kelompokkan test dengan `test.describe("<Halaman> · positif | negatif | edge")`.
@@ -97,6 +99,7 @@ Butuh elemen baru? Tambahkan sebagai `readonly` locator di constructor page obje
 | `home-dashboard.spec.ts` | Logika status lampu (nyala/istirahat/terjadwal/kosong, batas hari WIB), sapaan, ringkasan, kartu menu termasuk Jadwal Lampu (Baru), layar 375px. |
 | `jadwal-lampu.spec.ts` | Status malam ini, form siklus baru + pratinjau tanggal, tab tahun, ikon aksi + tooltip, pita siklus, layar 390px. Tidak menekan Simpan. |
 | `guide.spec.ts` | Logika potongan & rangkuman abstrak jurnal, halaman Panduan, rangkuman jurnal, ganti bahasa Indonesia/English, id jurnal tidak valid. |
+| `sawo.spec.ts` | Halaman publik Data Sawo & Pelem: label buah, urutan terlama dulu, total belum dibayar, tab Belum/Lunas, accordion satu terbuka, foto asli dari form upload, izin membuka foto, data terbaru, pembaruan otomatis, sinyal putus, data lain tidak bocor, bayar sebagian, layar 375px. |
 | `unauthenticated.spec.ts` | Halaman & API menolak tanpa login, login salah, validasi email, header keamanan, pesan login yang sama untuk email tak terdaftar. |
 | `visual.spec.ts` | Screenshot pembanding: Keuangan & Buku Transaksi (desktop + 375px), form Catat transaksi, kartu menu halaman depan, form siklus Jadwal Lampu, halaman login. |
 

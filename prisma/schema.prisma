@@ -49,6 +49,14 @@ model Transaksi {
   updatedAt        DateTime          @updatedAt
 }
 
+// Foto bukti transaksi. Dirujuk oleh Transaksi.buktiUrl = "/api/foto/<id>".
+// Tabel terpisah supaya daftar transaksi tidak ikut memuat isi foto.
+model FotoBukti {
+  id        String   @id @default(cuid())
+  data      Bytes // JPEG yang sudah dikecilkan di browser
+  createdAt DateTime @default(now())
+}
+
 model AsetKebun {
   id             String   @id @default(cuid())
   nama           String // contoh: "Tiang beton blok A"

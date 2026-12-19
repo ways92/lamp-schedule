@@ -4,6 +4,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import toast from "react-hot-toast";
+import { halamanPublik } from "@/lib/halamanPublik";
 
 export default function AutoLogout() {
   const { data: session, status } = useSession();
@@ -11,6 +12,8 @@ export default function AutoLogout() {
   const pathname = usePathname();
 
   useEffect(() => {
+    if (halamanPublik(pathname)) return;
+
     if (status === "unauthenticated") {
       if (!["/login", "/register"].includes(pathname as string)) {
         router.push("/login");
@@ -46,7 +49,7 @@ export default function AutoLogout() {
 
     return () => clearTimeout(timeout);
 
-  }, [session, status, router]);
+  }, [session, status, router, pathname]);
 
   return null;
 }
