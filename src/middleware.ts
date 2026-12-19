@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
+import { halamanPublik } from "@/lib/halamanPublik";
 
 export async function middleware(req: NextRequest) {
+  // /api/foto memeriksa izinnya sendiri: foto sawo & pelem boleh dilihat tanpa login
+  if (halamanPublik(req.nextUrl.pathname) || req.nextUrl.pathname.startsWith("/api/foto/")) return NextResponse.next();
+
   try {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     
